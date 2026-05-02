@@ -1,0 +1,96 @@
+{
+  "projectType": "general",
+  "projectName": "Hyprlust",
+  "projectDescription": "A minimal, aesthetic Hyprland dotfiles configuration for Wayland featuring dynamic wallpaper theming, custom keybindings, and a curated set of tools including Kitty, Neovim, Waybar, rofi, rmpc, and Yazi.",
+  "theme": "willow",
+  "primaryColor": "#8aadf4",
+  "lightColor": "#e0e8ff",
+  "darkColor": "#1a1b2e",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Hyprland Configuration",
+            "pages": [
+              "hyprland/overview",
+              "hyprland/keybinds",
+              "hyprland/window-rules",
+              "hyprland/monitors",
+              "hyprland/animations"
+            ]
+          },
+          {
+            "group": "Theming & Wallpapers",
+            "pages": [
+              "theming/wallpaper-system",
+              "theming/wallust",
+              "theming/gtk-qt-themes"
+            ]
+          },
+          {
+            "group": "Applications",
+            "pages": [
+              "apps/kitty",
+              "apps/neovim",
+              "apps/waybar",
+              "apps/rofi",
+              "apps/yazi",
+              "apps/rmpc"
+            ]
+          },
+          {
+            "group": "Scripts & Automation",
+            "pages": [
+              "scripts/overview",
+              "scripts/wallpaper-scripts",
+              "scripts/system-scripts"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Hyprland Wayland compositor with master/dwindle layout support",
+    "Dynamic wallpaper theming via wallust — colors propagated to Hyprland, Waybar, Kitty, rofi, swaync, Neovim, and rmpc",
+    "Rofi-based app launcher, wallpaper selector, emoji picker, and web search",
+    "Waybar status bar with multiple style presets and wallust color theming",
+    "Hyprlock screen locker with blur, profile image, and current song display",
+    "Kitty terminal with wallust-generated color schemes",
+    "Neovim config powered by LazyVim with wallust integration via neopywal",
+    "rmpc (MPD client) with wallust-themed UI",
+    "Yazi terminal file manager",
+    "pyprland support for dropdown terminal and zoom features",
+    "swww for smooth animated wallpaper transitions",
+    "Comprehensive window rules for per-app floating, opacity, and workspace assignment",
+    "ZSH with starship prompt, zoxide, fzf, autosuggestions, and syntax highlighting"
+  ],
+  "publicApiSurface": [
+    "UserConfigs/UserSettings.conf — user-facing Hyprland settings (gaps, borders, animations, blur)",
+    "UserConfigs/UserKeybinds.conf — user-defined keybinds",
+    "UserConfigs/Monitors.conf — monitor resolution and scale configuration",
+    "UserConfigs/Startup_Apps.conf — autostart applications",
+    "UserConfigs/WindowRules.conf — per-app window rules (float, opacity, workspace)",
+    "UserConfigs/ENVariables.conf — Wayland environment variables",
+    "UserScripts/WallpaperSelect.sh — rofi wallpaper picker",
+    "UserScripts/WallpaperEffects.sh — imagemagick wallpaper effects",
+    "UserScripts/WallpaperRandom.sh — random wallpaper switcher",
+    "UserScripts/RofiBeats.sh — online music via rofi",
+    "UserScripts/ZshChangeTheme.sh — change oh-my-zsh theme",
+    "scripts/WallustSwww.sh — apply wallust colors after wallpaper change",
+    "scripts/WaybarStyles.sh — switch Waybar style presets",
+    "scripts/GameMode.sh — toggle animations for gaming",
+    "scripts/ScreenShot.sh — screenshots with swappy",
+    "wallust/wallust.toml — wallust color generation configuration"
+  ]
+}

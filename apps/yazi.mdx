@@ -1,0 +1,102 @@
+---
+title: "Yazi terminal file manager in Hyprlust"
+description: "Yazi is Hyprlust's terminal file manager with image, video, and PDF previews, a three-pane layout, and an lf alias for muscle-memory compatibility."
+---
+
+Yazi is the terminal file manager included in Hyprlust. It presents a three-pane layout — parent directory, current directory, and a live preview pane — and renders previews for images, videos, PDFs, archives, and source code directly in the terminal. The config at `~/.config/yazi/yazi.toml` ships with sensible defaults for panel ratios, preview quality, and file-type associations.
+
+## Launching Yazi
+
+Yazi is aliased to `lf` in the ZSH config for anyone accustomed to the `lf` file manager command:
+
+```zsh ~/.zshrc
+alias lf='yazi'
+```
+
+Type `lf` in any terminal to open Yazi in the current directory.
+
+## Panel layout
+
+The three-pane ratio is set in `yazi.toml`:
+
+```toml ~/.config/yazi/yazi.toml
+[manager]
+ratio          = [ 1, 4, 3 ]   # parent : current : preview
+sort_by        = "natural"
+sort_sensitive = false
+sort_reverse   = false
+sort_dir_first = true
+show_hidden    = false
+show_symlink   = true
+linemode       = "none"
+```
+
+The `1:4:3` ratio gives a narrow parent column, a wide current-directory listing, and a moderately wide preview panel. `sort_dir_first = true` keeps directories grouped at the top of each listing.
+
+## Preview settings
+
+```toml ~/.config/yazi/yazi.toml
+[preview]
+tab_size       = 2
+max_width      = 900
+max_height     = 1080
+image_filter   = "triangle"   # downscaling algorithm
+image_quality  = 75           # JPEG quality for image previews
+```
+
+The `triangle` filter provides a good balance between speed and quality for image downscaling. Set `image_filter = "lanczos3"` for higher quality at the cost of slightly more CPU usage.
+
+## File openers
+
+Yazi delegates to external programs for opening and editing files. The default openers configured in Hyprlust are:
+
+| Type | Opener | Notes |
+|---|---|---|
+| Text files | `$EDITOR` (nvim) | Opens in terminal, blocks until closed |
+| Directories | `$EDITOR` | Opens in terminal, blocks until closed |
+| Images | `xdg-open` | Uses the system default image viewer |
+| Video / Audio | `mpv` | Opens as an orphan process |
+| PDF / comics | `zathura` | Opens as an orphan process |
+| Archives | `unar` | Extracts in place |
+
+```toml ~/.config/yazi/yazi.toml
+[opener]
+edit = [
+    { run = '$EDITOR "$@"', block = true, for = "unix" },
+]
+play = [
+    { run = 'mpv "$@"', orphan = true, for = "unix" },
+]
+read = [
+    { run = 'zathura "$@"', orphan = true, for = "unix" },
+]
+```
+
+## Preview plugins
+
+Yazi uses a plugin system for previews. The built-in previewers cover all common file types:
+
+| File type | Plugin |
+|---|---|
+| Directories | `folder` (sync) |
+| Images | `image` |
+| Video | `video` |
+| PDF | `pdf` |
+| Archives (zip, tar, gz, bz2, 7z, rar, xz) | `archive` |
+| Text / code / JSON / XML | `code` / `json` |
+| Everything else | `file` |
+
+Preloaders for images, video, and PDF run in the background before you navigate to those files, so previews appear instantly when selected.
+
+## Task concurrency
+
+```toml ~/.config/yazi/yazi.toml
+[tasks]
+micro_workers = 10   # concurrent I/O tasks (thumbnails, stat calls)
+macro_workers = 25   # concurrent heavy tasks (video thumbnails, etc.)
+image_alloc   = 536870912  # 512 MB maximum image cache
+```
+
+<Tip>
+  Press `~` inside Yazi to view the built-in help page listing all default keybinds, including bulk rename, shell commands, and search.
+</Tip>

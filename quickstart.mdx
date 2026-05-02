@@ -1,81 +1,130 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
-icon: 'rocket'
+title: "Get started with Hyprlust after installation"
+description: "Go from a fresh Hyprlust install to a fully themed desktop — learn what auto-starts, how to pick a wallpaper, and where to make first customizations."
 ---
 
-## Get started in three steps
+After completing the [installation](/installation), start Hyprland from your display manager or TTY. Within seconds you will have a working tiling desktop with a status bar, notifications, idle lock, and wallpaper daemon all running. This page walks you through what launched, the key bindings you need immediately, and where to go for your first customizations.
 
-Get your documentation site running locally and make your first customization.
+## First launch
 
-### Step 1: Set up your local environment
+When Hyprland starts, `Startup_Apps.conf` runs the following automatically:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+| Service | What it does |
+|---|---|
+| `swww-daemon` | Wallpaper daemon — required before any wallpaper can be set |
+| `waybar` | Status bar |
+| `nm-applet` | NetworkManager tray icon |
+| `swaync` | Notification center |
+| `ags` | Widget layer (powers the overview overlay) |
+| `hypridle` | Idle watcher — triggers `hyprlock` after inactivity |
+| `pypr` | pyprland daemon — enables the dropdown terminal and zoom features |
+| `cliphist` | Clipboard history (text and images) |
+| `iio-hyprland` | Auto-rotate for tablet/convertible displays |
+| `Polkit` | Authentication agent for privilege escalation dialogs |
 
-### Step 2: Deploy your changes
+<Note>
+  On first launch the wallpaper will be blank until you select one with **Super + W**. Place at least one image in `~/Pictures/wallpapers/` before starting Hyprland.
+</Note>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+## Essential keybinds
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+The **Super** key (Windows/Meta key) is the main modifier. Use these binds to get oriented immediately.
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+### Application launchers
 
-### Step 3: Go live
+| Keybind | Action |
+|---|---|
+| `Super + Return` | Open Kitty terminal |
+| `Super + D` | rofi app launcher |
+| `Super_L` (tap Super alone) | rofi app launcher |
+| `Super + T` | Open Thunar file manager |
+| `Super + Shift + Return` | Toggle pyprland dropdown terminal |
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+### Wallpaper and theming
+
+| Keybind | Action |
+|---|---|
+| `Super + W` | Open wallpaper selector (rofi, reads `~/Pictures/wallpapers/`) |
+| `Super + Shift + W` | Apply imagemagick effects to the current wallpaper |
+| `Ctrl + Alt + W` | Set a random wallpaper from `~/Pictures/wallpapers/` |
+
+### Window management
+
+| Keybind | Action |
+|---|---|
+| `Super + Q` | Kill the active window |
+| `Super + F` | Toggle fullscreen |
+| `Super + Shift + F` | Toggle floating |
+| `Super + Arrow keys` | Move focus |
+| `Super + Shift + Arrow keys` | Resize window |
+| `Super + Ctrl + Arrow keys` | Move window |
+| `Super + 1–0` | Switch to workspace 1–10 |
+| `Super + Shift + 1–0` | Move active window to workspace 1–10 |
+| `Super + Tab` | Next workspace |
+| `Super + Shift + Tab` | Previous workspace |
+
+### System controls
+
+| Keybind | Action |
+|---|---|
+| `Ctrl + Alt + L` | Lock screen (hyprlock) |
+| `Ctrl + Alt + P` | Power menu (wlogout) |
+| `Super + Shift + N` | Toggle swaync notification panel |
+| `Super + B` | Toggle waybar visibility |
+| `Super + H` | Open key hints cheat sheet |
+
+<Tip>
+  Press **Super + H** at any time to display a cheat sheet of all available keybinds directly on your screen — useful while you are still learning the layout.
+</Tip>
+
+## Setting up your wallpaper directory
+
+Hyprlust reads wallpapers from `~/Pictures/wallpapers/`. It supports `.jpg`, `.jpeg`, `.png`, and `.gif` files.
+
+When you press **Super + W**, rofi opens a visual grid of every image in that directory. Selecting one:
+
+1. Transitions the wallpaper using `swww` (60 fps, smooth animated blend)
+2. Runs `wallust` to extract a color palette from the image
+3. Applies generated color files to Hyprland, Waybar, Kitty, rofi, swaync, Neovim, rmpc, and zathura
+4. Calls `Refresh.sh` to reload all running applications
+
+The entire theming pipeline runs automatically — you do not need to run any commands manually.
+
+If you do not have wallpapers yet, clone the companion collection:
+
+```bash
+git clone https://github.com/NischalDawadi/Wallpapers ~/Pictures/wallpapers
+```
+
+## Quick customization
+
+All user-editable config files live in `~/.config/hypr/UserConfigs/`. Edit these files — not anything in `~/.config/hypr/configs/` — to customize Hyprlust without conflicting with future updates.
+
+| File | What to change |
+|---|---|
+| `UserKeybinds.conf` | Add or remap keybinds; `$mainMod = SUPER` is set here |
+| `UserSettings.conf` | Layout, gaps, borders, blur, animations, input settings |
+| `Startup_Apps.conf` | Add or remove autostart programs; wallpaper directory path |
+| `Monitors.conf` | Display resolution, refresh rate, scale, and transform |
+| `ENVariables.conf` | Wayland/Qt/NVIDIA environment variables |
+| `WindowRules.conf` | Per-app floating, opacity, and workspace assignment rules |
+| `WorkspaceRules.conf` | Default workspace settings |
+| `LaptopDisplay.conf` | Lid-close behavior and laptop-specific display rules |
+
+For example, to change your monitor setup, edit `Monitors.conf`:
+
+```ini
+# ~/.config/hypr/UserConfigs/Monitors.conf
+monitor=eDP-1, 2560x1440@165, 0x0, 1.25
+```
+
+Run `hyprctl monitors` to list the monitor names detected on your system.
+
+<Warning>
+  Do not edit files in `~/.config/hypr/configs/`. Changes there will be overwritten if you pull updates. Always make personal changes in `~/.config/hypr/UserConfigs/`.
+</Warning>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+- Read the [Hyprland configuration overview](/hyprland/overview) to understand layouts, window rules, and the full keybind set.
+- See [Theming and wallpapers](/theming/wallpaper-system) for a deep dive into how wallust propagates colors across every application.

@@ -1,0 +1,93 @@
+---
+title: "Scripts and automation overview in Hyprlust"
+description: "Hyprlust ships two script directories: read-only defaults in scripts/ and user-owned scripts in UserScripts/, both wired to keybinds."
+---
+
+Hyprlust organizes its automation into two directories that serve different purposes. The `scripts/` directory (`~/.config/hypr/scripts`) contains default scripts maintained by the project — these power core keybinds and system behaviors, and you should leave them unmodified so they stay compatible with future updates. The `UserScripts/` directory (`~/.config/hypr/UserScripts`) is yours to own: add new scripts here, override defaults by copying and editing, and wire them into your keybinds without worrying about conflicts. Both directories are exposed as variables in the Hyprland config — `$scriptsDir` and `$UserScripts` — so every `bind =` line that calls a script references one of these two paths.
+
+<Note>
+  The `00-Readme` file inside `UserScripts/` summarizes this convention: place new scripts there, and if you need to override a default script, copy it from `scripts/` into `UserScripts/` and edit the copy. Update any associated keybinds in `~/.config/hypr/UserConfigs/UserKeybinds.conf` to point at your version.
+</Note>
+
+## scripts/ — default scripts
+
+These scripts are referenced from `~/.config/hypr/configs/Keybinds.conf` via `$scriptsDir`. Do not modify them directly.
+
+| Script | Purpose | Keybind |
+|---|---|---|
+| `AirplaneMode.sh` | Toggle Wi-Fi on/off via `rfkill` | `xf86Rfkill` |
+| `Brightness.sh` | Adjust display backlight with `brightnessctl` | — |
+| `BrightnessKbd.sh` | Adjust keyboard backlight | — |
+| `ChangeBlur.sh` | Toggle Hyprland blur between normal and reduced | `Super + Shift + B` |
+| `ChangeLayout.sh` | Switch between dwindle and master layouts | `Super + Alt + L` |
+| `ClipManager.sh` | Rofi clipboard picker backed by `cliphist` | `Super + Alt + V` |
+| `DarkLight.sh` | Toggle dark/light theme across GTK, Qt, Waybar, Kitty, swaync | — |
+| `GameMode.sh` | Disable all animations, blur, gaps, and shadows for gaming | `Super + Shift + G` |
+| `Hypridle.sh` | Helper for `hypridle` integration | — |
+| `KeyHints.sh` | Open a `yad` keybind cheat sheet | `Super + H` |
+| `KillActiveProcess.sh` | Force-kill the active window process | `Super + Shift + Q` |
+| `LockScreen.sh` | Lock session with `hyprlock` | `Ctrl + Alt + L` |
+| `MediaCtrl.sh` | Playerctl wrapper: `--pause`, `--nxt`, `--prv`, `--stop` | Media keys |
+| `Polkit.sh` / `Polkit-NixOS.sh` | Launch polkit authentication agent | startup |
+| `PortalHyprland.sh` | Start `xdg-desktop-portal-hyprland` | startup (optional) |
+| `Refresh.sh` | Restart waybar, swaync, and ags to reload wallust colors | `Super + Alt + R` |
+| `RefreshNoWaybar.sh` | Restart swaync and ags without touching waybar | — |
+| `RofiEmoji.sh` | Rofi emoji picker | `Super + Alt + E` |
+| `RofiSearch.sh` | Rofi Google search prompt | `Super + S` |
+| `ScreenShot.sh` | Screenshot tool wrapping `grim` and `slurp` | `Super + Print` and others |
+| `Sounds.sh` | Play system sounds for events (screenshot, volume, error) | — |
+| `SwitchKeyboardLayout.sh` | Cycle through configured keyboard layouts | — |
+| `TouchPad.sh` | Toggle touchpad on/off | — |
+| `UptimeNixOS.sh` | NixOS-specific uptime helper | — |
+| `Volume.sh` | Pamixer volume/mic control with OSD notifications | Volume keys |
+| `WallustSwww.sh` | Run `wallust` on the current swww wallpaper to regenerate colors | called by wallpaper scripts |
+| `walogram.sh` | Update Telegram color theming after wallpaper change | called by wallpaper scripts |
+| `WaybarCava.sh` | Toggle the Waybar cava audio visualizer module | — |
+| `WaybarLayout.sh` | Rofi menu to switch Waybar layout configs | `Super + Alt + B` |
+| `WaybarStyles.sh` | Rofi menu to switch Waybar CSS style presets | `Super + Ctrl + B` |
+| `Wlogout.sh` | Open `wlogout` power menu | `Ctrl + Alt + P` |
+
+## UserScripts/ — user scripts
+
+These scripts are referenced from `~/.config/hypr/UserConfigs/UserKeybinds.conf` via `$UserScripts`. They are safe to modify, extend, or replace.
+
+| Script | Purpose | Keybind |
+|---|---|---|
+| `WallpaperSelect.sh` | Rofi wallpaper picker from `~/Pictures/wallpapers/` | `Super + W` |
+| `WallpaperEffects.sh` | Apply ImageMagick effects to the current wallpaper | `Super + Shift + W` |
+| `WallpaperRandom.sh` | Set a random wallpaper from the wallpapers directory | `Ctrl + Alt + W` |
+| `WallpaperAutoChange.sh` | Auto-cycle wallpapers on a timed interval | disabled by default |
+| `QuickEdit.sh` | Rofi menu to open Hyprland config files in nvim | `Super + E` |
+| `mpd.sh` | Rofi MPD music player control panel | `Super + Shift + I` |
+| `ZshChangeTheme.sh` | Rofi picker to change the oh-my-zsh theme | `Super + Shift + O` |
+| `recorder.sh` | Screen recording with `wf-recorder` (3-second countdown) | — |
+| `battery-status.sh` | Persistent battery monitor with low/full/charge notifications | — |
+| `RofiBeats.sh` | Online music stream picker via rofi | `Super + Shift + M` |
+| `RofiCalc.sh` | Rofi calculator applet | — |
+| `Weather.sh` / `Weather.py` | Fetch and display weather information | — |
+| `book-scraping-fzf` | fzf-based book scraping helper | — |
+| `jerry.sh` / `movie.sh` | Media browsing helpers | `Alt + Space` (movie.sh) |
+
+## Adding your own scripts
+
+To add a custom script and bind it to a key:
+
+1. Place your script in `~/.config/hypr/UserScripts/` and make it executable with `chmod +x`.
+2. Open `~/.config/hypr/UserConfigs/UserKeybinds.conf` and add a `bind =` line referencing `$UserScripts/YourScript.sh`.
+3. Reload Hyprland with `Super + Alt + R` or log out and back in.
+
+```bash
+# Example: add a custom script
+cp ~/my-script.sh ~/.config/hypr/UserScripts/my-script.sh
+chmod +x ~/.config/hypr/UserScripts/my-script.sh
+```
+
+Then in `UserKeybinds.conf`:
+
+```conf
+bind = $mainMod SHIFT, X, exec, $UserScripts/my-script.sh
+```
+
+<Tip>
+  To override a default script without losing the original, copy it from `~/.config/hypr/scripts/` into `~/.config/hypr/UserScripts/` under the same name, edit your copy, and update the keybind in `UserKeybinds.conf` to use `$UserScripts` instead of `$scriptsDir`.
+</Tip>

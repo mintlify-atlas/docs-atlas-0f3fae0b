@@ -1,0 +1,127 @@
+---
+title: "Monitor configuration and display setup"
+description: "How to configure resolution, refresh rate, and HiDPI scaling in Monitors.conf — including multi-monitor, mirror, and laptop display examples."
+---
+
+Monitor configuration lives in `~/.config/hypr/UserConfigs/Monitors.conf`. This file is yours to edit and will not be overwritten during updates. Hyprlust ships with a single-display configuration for a laptop screen (`eDP-1`) using the preferred resolution, 1.25× HiDPI scaling, and no rotation.
+
+## Current configuration
+
+```ini Monitors.conf
+monitor = eDP-1, preferred, auto, 1.25, transform, 0
+```
+
+The fields follow Hyprland's monitor syntax: `monitor = name, resolution, position, scale, [optional params]`.
+
+| Field | Value | Meaning |
+|---|---|---|
+| `name` | `eDP-1` | Built-in laptop display |
+| `resolution` | `preferred` | Use the display's native preferred resolution |
+| `position` | `auto` | Let Hyprland place it automatically |
+| `scale` | `1.25` | HiDPI scaling — UI elements render at 125% |
+| `transform` | `0` | No rotation |
+
+To find the name and supported modes for your connected displays, run:
+
+```bash
+hyprctl monitors
+```
+
+This outputs each monitor's name, resolution, refresh rate, position, scale, and whether it is the focused display.
+
+## Configuring resolution and refresh rate
+
+To pin a specific resolution and refresh rate instead of using `preferred`, replace it with `WIDTHxHEIGHT@RATE`:
+
+```ini Monitors.conf
+# 2560×1440 at 165 Hz, no scaling
+monitor = eDP-1, 2560x1440@165, 0x0, 1
+
+# External 1080p at 240 Hz, placed automatically
+monitor = DP-3, 1920x1080@240, auto, 1
+
+# External HDMI display at preferred resolution
+monitor = HDMI-A-1, preferred, auto, 1
+```
+
+<Tip>
+  Use `preferred` if you are unsure of your display's exact mode string. Hyprland picks the highest supported resolution and refresh rate automatically.
+</Tip>
+
+## Multi-monitor setup
+
+For a two-monitor setup, add one `monitor` line per display. Position values are pixel coordinates; set them explicitly to control the arrangement.
+
+```ini Monitors.conf
+# Laptop screen on the left, external on the right
+monitor = eDP-1, 2560x1440@165, 0x0, 1
+monitor = HDMI-A-1, 2560x1440@144, 2560x0, 1
+```
+
+To assign workspaces to specific monitors, add entries to `WorkspaceRules.conf`:
+
+```ini WorkspaceRules.conf
+workspace = 1, monitor:eDP-1
+workspace = 2, monitor:HDMI-A-1
+```
+
+## Mirror display
+
+To mirror one display onto another, add the `mirror` keyword followed by the source display name:
+
+```ini Monitors.conf
+# Mirror eDP-1 onto DP-3
+monitor = DP-3, 1920x1080@60, 0x0, 1, mirror, eDP-1
+
+# Mirror the laptop screen to any connected display
+monitor = , preferred, auto, 1, mirror, eDP-1
+```
+
+## Quick mode shortcuts
+
+Hyprland provides two shorthand modes that work without specifying a monitor name (applies to all monitors):
+
+```ini Monitors.conf
+# Use the highest supported refresh rate on every monitor
+monitor = , highrr, auto, 1
+
+# Use the highest supported resolution on every monitor
+monitor = , highres, auto, 1
+```
+
+## Disabling a monitor
+
+```ini Monitors.conf
+monitor = HDMI-A-1, disable
+```
+
+## Laptop display considerations
+
+Hyprlust includes separate `Laptops.conf` and `LaptopDisplay.conf` files sourced after `Monitors.conf`. `LaptopDisplay.conf` handles lid-close behaviour and prevents the built-in display from waking unexpectedly — a workaround for a known Hyprland issue with laptop lid events.
+
+<Note>
+  If you use an external monitor and want the laptop screen off when the lid is closed, configure that in `LaptopDisplay.conf`, not in `Monitors.conf`.
+</Note>
+
+## HiDPI scaling considerations
+
+The current scale of `1.25` means Hyprland renders at 125% of the physical pixel count. This suits high-density laptop panels (e.g. 2560×1600 displayed at effectively ~2048×1280 logical pixels).
+
+Common scale values:
+
+| Scale | Use case |
+|---|---|
+| `1` | 1080p or lower-density displays |
+| `1.25` | High-density laptop screens (current default) |
+| `1.5` | 2K displays used at mid-distance |
+| `2` | 4K displays or very high DPI panels |
+
+XWayland applications do not natively understand fractional scaling. Hyprlust forces them to render at 1× and then scales up via compositing:
+
+```ini UserSettings.conf
+xwayland {
+  force_zero_scaling = true
+}
+```
+
+This prevents blurry or double-scaled XWayland windows. Combined with the `QT_AUTO_SCREEN_SCALE_FACTOR=1` and `GDK_SCALE=1` environment variables in `ENVariables.conf`, most applications render cleanly at any scale factor.

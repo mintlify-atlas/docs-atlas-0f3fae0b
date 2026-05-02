@@ -1,0 +1,115 @@
+---
+title: "GTK and Qt static theme configuration"
+description: "Static GTK and Qt themes in Hyprlust, separate from the wallust color pipeline, covering available themes, Kvantum, and how to apply changes."
+---
+
+GTK and Qt theming in Hyprlust works independently from wallust. While wallust dynamically rewrites color variables for individual applications on every wallpaper change, the GTK and Qt themes are static: they define the overall widget style, button shapes, scrollbars, and window decorations. You choose a theme once and it persists until you change it manually. The two systems complement each other — wallust handles accent colors, while the GTK/Qt themes handle widget appearance.
+
+## Available GTK themes
+
+Four GTK themes are bundled in `~/.themes/`:
+
+| Theme | Description |
+|---|---|
+| `adw-gtk3` | Matches the look of GTK4 libadwaita for GTK3 applications. Light variant. |
+| `adw-gtk3-dark` | Dark variant of adw-gtk3. Recommended for dark desktop environments. |
+| `Colloid-Dark` | Dark flat theme with material-style widgets. |
+| `Graphite-Dark` | Minimal dark theme with grey tones. |
+
+<Note>
+  `adw-gtk3-dark` makes GTK3 apps look consistent with native GTK4 apps that use libadwaita. If you run a mix of GTK3 and GTK4 applications, this theme minimizes the visual difference between them.
+</Note>
+
+The current GTK3 settings are stored in `~/.config/gtk-3.0/settings.ini`:
+
+```ini
+[Settings]
+gtk-theme-name=Materia-dark-compact
+gtk-icon-theme-name=Papirus
+gtk-font-name=Inter 11
+gtk-cursor-theme-name=Bibata-Modern-Ice
+gtk-cursor-theme-size=24
+gtk-application-prefer-dark-theme=1
+```
+
+GTK4 settings are in `~/.config/gtk-4.0/settings.ini`:
+
+```ini
+[Settings]
+gtk-application-prefer-dark-theme=true
+gtk-cursor-theme-name=Bibata-Modern-Ice
+gtk-font-name=Inter, 10
+gtk-icon-theme-name=Tela-circle-black-dark
+```
+
+## Applying a GTK theme
+
+### Using nwg-look
+
+[nwg-look](https://github.com/nwg-piotr/nwg-look) is the recommended way to change GTK settings on Wayland. You can open it from the keybind assigned in `~/.config/hypr/configs/Keybinds.conf`, or run it directly:
+
+```bash
+nwg-look
+```
+
+Select a theme from the **GTK theme** dropdown, choose an icon theme, and click **Apply**. nwg-look writes the chosen values to both `~/.config/gtk-3.0/settings.ini` and `~/.config/gtk-4.0/settings.ini`.
+
+### Using gsettings
+
+You can also apply a theme from the command line:
+
+```bash
+gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark'
+gsettings set org.gnome.desktop.interface icon-theme 'Papirus'
+gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Ice'
+gsettings set org.gnome.desktop.interface font-name 'Inter 11'
+```
+
+## Qt theming
+
+Qt applications are themed through [Kvantum](https://github.com/tsujan/Kvantum) and qt5ct/qt6ct. The environment variable that activates the Qt platform theme is set in `~/.config/hypr/UserConfigs/ENVariables.conf`:
+
+```ini
+env = QT_QPA_PLATFORMTHEME,qt6ct
+```
+
+This tells Qt applications to read their theme settings from qt6ct rather than using a system default.
+
+### Kvantum
+
+Kvantum provides SVG-based Qt5/Qt6 widget themes. Three Kvantum themes are bundled:
+
+| Theme | Location |
+|---|---|
+| `Catppuccin-Latte` | `~/.config/Kvantum/Catppuccin-Latte/` |
+| `Catppuccin-Mocha` | `~/.config/Kvantum/Catppuccin-Mocha/` |
+| `Graphite` | `~/.config/Kvantum/Graphite/` |
+
+The active Kvantum theme is set in `~/.config/Kvantum/kvantum.kvconfig`:
+
+```ini
+[General]
+theme=MateriaDark
+```
+
+To switch themes, open **kvantummanager**, select a theme, and click **Use this theme**.
+
+### qt5ct and qt6ct
+
+qt5ct and qt6ct are configuration utilities for Qt5 and Qt6 applications respectively. Their color scheme files are stored in:
+
+- `~/.config/qt5ct/colors/`
+- `~/.config/qt6ct/colors/`
+
+[matugen](https://github.com/InioX/matugen) can generate Material You color schemes for both tools. When configured, it writes matching color files to both directories:
+
+```toml
+# ~/.config/matugen/config.toml
+[templates]
+qt5ct = { input_path = '~/.config/matugen/templates/qtct-colors.conf', output_path = '~/.config/qt5ct/colors/matugen.conf' }
+qt6ct = { input_path = '~/.config/matugen/templates/qtct-colors.conf', output_path = '~/.config/qt6ct/colors/matugen.conf' }
+```
+
+<Tip>
+  If Qt applications appear unstyled or show a different theme than expected, confirm that `QT_QPA_PLATFORMTHEME` is set to `qt6ct` in your environment. You can verify this in a terminal with `echo $QT_QPA_PLATFORMTHEME`.
+</Tip>

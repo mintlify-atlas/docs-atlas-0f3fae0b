@@ -1,0 +1,129 @@
+---
+title: "Installing Hyprlust on Arch-based Linux"
+description: "Set up Hyprlust on an Arch Linux or Arch-based system by cloning the repo, copying config files, installing dependencies, and placing your wallpapers."
+---
+
+Hyprlust runs on Arch Linux and Arch-based distributions (Manjaro, EndeavourOS, Garuda, etc.). It requires Hyprland and a working Wayland session — it will not run on X11. Before you begin, make sure you have an Arch-based system with Hyprland installed and are comfortable working in a terminal.
+
+## Prerequisites
+
+Install the following packages before copying the configs. Most are available in the official Arch repos; some require the AUR.
+
+| Package | Purpose |
+|---|---|
+| `hyprland` | The Wayland compositor Hyprlust is built on |
+| `swww` | Wallpaper daemon with smooth animated transitions |
+| `waybar` | Status bar |
+| `kitty` | GPU-accelerated terminal emulator |
+| `rofi` | App launcher, wallpaper selector, clipboard manager |
+| `swaync` | Notification center |
+| `wallust` | Extracts color palettes from wallpapers and applies them system-wide |
+| `pyprland` | Hyprland plugin host (dropdown terminal, zoom, etc.) |
+| `hypridle` | Idle daemon that triggers `hyprlock` |
+| `hyprlock` | Lock screen |
+| `yazi` | Terminal file manager |
+| `neovim` | Text editor (`nvim` alias used throughout) |
+| `zsh` | Shell |
+| `starship` | Cross-shell prompt |
+| `zoxide` | Smart `cd` replacement |
+| `fzf` | Fuzzy finder (used by ZSH and scripts) |
+| `rmpc` | Terminal MPD client |
+| `mpd` | Music player daemon (backend for rmpc) |
+| `exa` | Modern `ls` replacement (aliased to `ls`, `ll`, `la`, `l`) |
+| `wlogout` | Power menu |
+| `nm-applet` | NetworkManager tray applet |
+| `wl-clipboard` + `cliphist` | Clipboard history manager |
+| `ags` | Widget framework (used for overview overlay) |
+| `iio-hyprland` | Auto-rotate display for tablets and convertibles |
+
+<Note>
+  `wallust`, `pyprland`, `rmpc`, `cliphist`, and `ags` are typically available through the AUR. Use your preferred AUR helper (e.g., `paru` or `yay`).
+</Note>
+
+## Installation
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone Hyprlust to a convenient location on your system.
+
+    ```bash
+    git clone https://github.com/NischalDawadi/Hyprlust
+    cd Hyprlust
+    ```
+  </Step>
+
+  <Step title="Copy config files to ~/.config/">
+    Copy each application's config directory into your `~/.config/` folder. The following directories are included in the repo:
+
+    ```bash
+    cp -r .config/hypr       ~/.config/hypr
+    cp -r .config/waybar     ~/.config/waybar
+    cp -r .config/kitty      ~/.config/kitty
+    cp -r .config/rofi       ~/.config/rofi
+    cp -r .config/swaync     ~/.config/swaync
+    cp -r .config/wallust    ~/.config/wallust
+    cp -r .config/yazi       ~/.config/yazi
+    cp -r .config/wlogout    ~/.config/wlogout
+    cp -r .config/rmpc       ~/.config/rmpc
+    cp -r .config/zathura    ~/.config/zathura
+    cp -r .config/nvim       ~/.config/nvim
+    cp -r .config/btop       ~/.config/btop
+    cp -r .config/fastfetch  ~/.config/fastfetch
+    cp    .config/starship.toml ~/.config/starship.toml
+    ```
+
+    <Warning>
+      Do not modify files inside `~/.config/hypr/configs/`. That directory contains the base Hyprland settings and keybinds. Make all your personal changes in `~/.config/hypr/UserConfigs/` instead — those files are yours to edit freely and will not be overwritten during updates.
+    </Warning>
+  </Step>
+
+  <Step title="Copy .zshrc and .zsh/ to your home directory">
+    ```bash
+    cp .zshrc ~/
+    cp -r .zsh ~/
+    ```
+
+    The `.zshrc` sources plugins from `~/.zsh/`, initializes `starship`, `zoxide`, and `fzf`, and sets up aliases like `ls` → `exa`, `lf` → `yazi`, and `v` → `nvim`.
+  </Step>
+
+  <Step title="Install ZSH plugins">
+    The `.zshrc` expects three plugins cloned directly into `~/.zsh/`:
+
+    ```bash
+    git clone https://github.com/zsh-users/zsh-autosuggestions      ~/.zsh/zsh-autosuggestions
+    git clone https://github.com/zsh-users/zsh-syntax-highlighting   ~/.zsh/zsh-syntax-highlighting
+    git clone https://github.com/zsh-users/zsh-completions           ~/.zsh/zsh-completions
+    ```
+
+    If you already cloned the `.zsh/` directory from the repo in the previous step, you can skip this — the plugins are included there.
+  </Step>
+
+  <Step title="Create the wallpaper directory">
+    Hyprlust expects wallpapers at `~/Pictures/wallpapers/`. Create the directory and add at least one image before launching Hyprland.
+
+    ```bash
+    mkdir -p ~/Pictures/wallpapers
+    ```
+
+    A curated wallpaper collection that pairs well with Hyprlust is available at [github.com/NischalDawadi/Wallpapers](https://github.com/NischalDawadi/Wallpapers).
+
+    ```bash
+    git clone https://github.com/NischalDawadi/Wallpapers ~/Pictures/wallpapers
+    ```
+  </Step>
+
+  <Step title="Install required fonts">
+    Hyprlust uses two fonts across its configs:
+
+    - **JetBrains Mono Nerd Font** — used in Kitty, Waybar, and Neovim
+    - **SF Pro Display Bold** — used in UI elements
+
+    Install `ttf-jetbrains-mono-nerd` from the official repos and `ttf-apple-fonts` (or a similar SF Pro package) from the AUR, then refresh the font cache:
+
+    ```bash
+    fc-cache -fv
+    ```
+  </Step>
+</Steps>
+
+Once all steps are complete, log out of your current session and start Hyprland. See the [Quickstart](/quickstart) guide for what to do next.

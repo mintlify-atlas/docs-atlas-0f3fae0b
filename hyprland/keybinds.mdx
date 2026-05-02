@@ -1,0 +1,159 @@
+---
+title: "Complete keybindings reference for Hyprlust"
+description: "Complete keybind tables for window management, workspaces, applications, screenshots, system controls, and media — organised by category."
+---
+
+All default keybinds are defined in `~/.config/hypr/configs/Keybinds.conf`. That file is managed by the project and will be replaced on updates. To add your own binds without risk of conflicts, use `~/.config/hypr/UserConfigs/UserKeybinds.conf`. The modifier key used throughout is `$mainMod = SUPER` (the Windows/Meta key).
+
+<Warning>
+  Before adding a bind in `UserKeybinds.conf`, check `configs/Keybinds.conf` first. Many combinations that look free are already taken — for example `Super + B` (waybar toggle), `Super + G` (group toggle), and `Super + M` (split ratio).
+</Warning>
+
+## Window management
+
+| Keybind | Action |
+|---|---|
+| `Super + Q` | Kill active window |
+| `Super + Shift + Q` | Force-kill the active window process |
+| `Super + F` | Toggle fullscreen |
+| `Super + Shift + F` | Toggle floating |
+| `Super + Alt + F` | Toggle all-float mode for the current workspace |
+| `Super + Left / Right / Up / Down` | Move focus in direction |
+| `Super + Shift + Left / Right / Up / Down` | Resize active window by 50 px |
+| `Super + Ctrl + Left / Right / Up / Down` | Move window in direction |
+| `Super + G` | Toggle group |
+| `Super + Ctrl + Tab` | Cycle focus within group |
+| `Alt + Tab` | Cycle windows (bring floating to top) |
+| `Super + Alt + O` | Toggle opacity on active window (make opaque) |
+
+## Workspace navigation
+
+| Keybind | Action |
+|---|---|
+| `Super + 1–0` | Switch to workspace 1–10 |
+| `Super + Tab` | Switch to next workspace |
+| `Super + Shift + Tab` | Switch to previous workspace |
+| `Super + .` (period) | Next workspace |
+| `Super + ,` (comma) | Previous workspace |
+| `Super + Shift + 1–0` | Move window to workspace 1–10 and follow |
+| `Super + Shift + [` | Move window to previous workspace |
+| `Super + Shift + ]` | Move window to next workspace |
+| `Super + Ctrl + 1–0` | Move window to workspace 1–10 silently (stay in current) |
+| `Super + Ctrl + [` | Move window to previous workspace silently |
+| `Super + Ctrl + ]` | Move window to next workspace silently |
+| `Super + Shift + U` | Move window to special workspace |
+| `Super + U` | Toggle special workspace visibility |
+| `Super + Scroll Down` | Scroll to next workspace |
+| `Super + Scroll Up` | Scroll to previous workspace |
+
+<Note>
+  Workspace numbers use key codes (`code:10` through `code:19`) rather than key names, so the binds work correctly across different keyboard layouts.
+</Note>
+
+## Applications
+
+| Keybind | Action |
+|---|---|
+| `Super` (tap) | Open rofi app launcher (drun + filebrowser mode) |
+| `Super + D` | Open rofi app launcher (drun + filebrowser + window mode) |
+| `Super + Return` | Launch kitty terminal |
+| `Super + Shift + Return` | Toggle pyprland dropdown terminal (drops from top) |
+| `Super + T` | Open Thunar file manager |
+| `Super + E` | Quick edit Hyprland settings (UserScripts/QuickEdit.sh) |
+| `Super + Shift + M` | Open RofiBeats online music player |
+| `Alt + Space` | Open movie script |
+
+## Features and extras
+
+| Keybind | Action |
+|---|---|
+| `Super + W` | Wallpaper selector |
+| `Super + Shift + W` | Wallpaper effects (imagemagick transformations) |
+| `Ctrl + Alt + W` | Apply a random wallpaper |
+| `Super + B` | Toggle waybar visibility |
+| `Super + Ctrl + B` | Waybar styles menu |
+| `Super + Alt + B` | Waybar layout menu |
+| `Super + Shift + B` | Toggle blur on/off (`ChangeBlur.sh`) |
+| `Super + Shift + G` | Toggle animations on/off for gaming (`GameMode.sh`) |
+| `Super + Z` | Toggle pyprland zoom (magnify plugin) |
+| `Super + H` | Show keybind cheat sheet |
+| `Super + A` | Open AGS overview |
+| `Super + S` | Rofi web search (Google) |
+| `Super + Alt + E` | Rofi emoji picker |
+| `Super + Shift + N` | Toggle swaync notification panel |
+| `Super + Alt + V` | Open clipboard manager |
+| `Super + Alt + L` | Toggle master/dwindle layout |
+| `Super + Alt + R` | Refresh waybar, swaync, and rofi |
+| `Super + Shift + O` | Change oh-my-zsh theme |
+| `Super + Shift + I` | Show MPD info |
+
+## Screenshots
+
+| Keybind | Action |
+|---|---|
+| `Super + Print` | Screenshot now (full screen) |
+| `Super + Shift + Print` | Screenshot selected area |
+| `Super + Ctrl + Print` | Screenshot in 5 seconds |
+| `Super + Ctrl + Shift + Print` | Screenshot in 10 seconds |
+| `Alt + Print` | Screenshot active window |
+| `Super + Shift + S` | Screenshot to swappy for annotation |
+
+## System controls
+
+| Keybind | Action |
+|---|---|
+| `Ctrl + Alt + L` | Lock screen |
+| `Ctrl + Alt + P` | Open wlogout (logout/shutdown/reboot menu) |
+| `Ctrl + Alt + Delete` | Exit Hyprland |
+
+## Special keys (media and hardware)
+
+| Keybind | Action |
+|---|---|
+| `XF86AudioRaiseVolume` | Increase volume |
+| `XF86AudioLowerVolume` | Decrease volume |
+| `XF86AudioMute` | Toggle mute |
+| `XF86AudioMicMute` | Toggle microphone mute |
+| `XF86Sleep` | Suspend (`systemctl suspend`) |
+| `XF86Rfkill` | Toggle airplane mode |
+| `XF86AudioPlay / Pause` | Play/pause media |
+| `XF86AudioNext` | Next track |
+| `XF86AudioPrev` | Previous track |
+| `XF86AudioStop` | Stop media |
+
+## Master layout controls
+
+These binds only affect windows when using the master layout (the default).
+
+| Keybind | Action |
+|---|---|
+| `Super + I` | Add current window as master |
+| `Super + Ctrl + D` | Remove current window from master |
+| `Super + J` | Cycle to next window in stack |
+| `Super + K` | Cycle to previous window in stack |
+| `Super + M` | Set split ratio to 0.3 (shrink master) |
+| `Super + Ctrl + Return` | Swap focused window with master |
+| `Super + P` | Toggle pseudotile (dwindle layout) |
+
+## Mouse bindings
+
+| Binding | Action |
+|---|---|
+| `Super + Left Mouse Button` (drag) | Move window |
+| `Super + Right Mouse Button` (drag) | Resize window |
+
+## Adding custom keybinds
+
+Open `~/.config/hypr/UserConfigs/UserKeybinds.conf` and add `bind` lines using standard Hyprland syntax:
+
+```ini UserKeybinds.conf
+$mainMod = SUPER
+
+# Example: open a browser with Super + C
+bind = $mainMod, C, exec, firefox
+
+# Example: take a screenshot with a custom key
+bind = $mainMod ALT, S, exec, $scriptsDir/ScreenShot.sh --area
+```
+
+The `$scriptsDir` and `$UserScripts` variables are already defined at the top of the file.

@@ -1,0 +1,200 @@
+---
+title: "Wallpaper selection and theming scripts reference"
+description: "Reference for WallpaperSelect, WallpaperEffects, WallpaperRandom, WallpaperAutoChange, and WallustSwww — the scripts behind Hyprlust's dynamic theming."
+---
+
+Hyprlust's dynamic theming system is driven by five scripts that work together: the wallpaper selection scripts in `UserScripts/` let you pick, randomize, or apply effects to wallpapers, while `WallustSwww.sh` in `scripts/` reads the active wallpaper from the swww cache and hands it to `wallust` to regenerate your entire color scheme. Every wallpaper change ends with a call to `WallustSwww.sh` followed by `Refresh.sh`, ensuring every application picks up the new palette immediately.
+
+## WallpaperSelect.sh
+
+**Location:** `~/.config/hypr/UserScripts/WallpaperSelect.sh`  
+**Keybind:** `Super + W`
+
+Opens a rofi picker populated with every image in `~/Pictures/wallpapers/`. Images are displayed with thumbnail icons. A special `. random` entry at the top picks a random image from the directory. Animated `.gif` files are listed by filename only (no thumbnail preview).
+
+After you select a wallpaper, `swww` transitions to it on the focused monitor, then `WallustSwww.sh` regenerates the color palette, `Refresh.sh` reloads waybar/swaync/ags, and `walogram.sh` updates Telegram theming.
+
+```bash
+# Supported formats
+find ~/Pictures/wallpapers -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.gif" \)
+```
+
+**swww transition settings used:**
+
+```bash
+FPS=60
+TYPE="any"
+DURATION=2
+BEZIER=".43,1.19,1,.4"
+SWWW_PARAMS="--transition-fps $FPS --transition-type $TYPE --transition-duration $DURATION"
+```
+
+**Full selection flow:**
+
+```bash
+# 1. Start swww daemon if not running
+swww query || swww-daemon --format xrgb
+
+# 2. Apply selected wallpaper to focused monitor
+swww img -o "$focused_monitor" "${PICS[$pic_index]}" $SWWW_PARAMS
+
+# 3. Re-theme using wallust
+"$SCRIPTSDIR/WallustSwww.sh"
+
+# 4. Reload waybar, swaync, ags
+"$SCRIPTSDIR/Refresh.sh"
+
+# 5. Update Telegram theming
+"$SCRIPTSDIR/walogram.sh"
+```
+
+<Note>
+  If `swaybg` is running when you invoke this script, it is killed first. If rofi is already open, the existing instance is killed and the script waits 1 second before relaunching.
+</Note>
+
+---
+
+## WallpaperEffects.sh
+
+**Location:** `~/.config/hypr/UserScripts/WallpaperEffects.sh`  
+**Keybind:** `Super + Shift + W`
+
+Applies an ImageMagick effect to the current wallpaper (stored at `~/.config/hypr/wallpaper_effects/.wallpaper_current`) and sets the result as the active wallpaper via swww. A rofi menu lists all available effects.
+
+**Available effects:**
+
+| Effect | ImageMagick command |
+|---|---|
+| No Effects | Restore original wallpaper |
+| Black & White | `-colorspace gray -sigmoidal-contrast 10,40%` |
+| Blurred | `-blur 0x10` |
+| Charcoal | `-charcoal 0x5` |
+| Edge Detect | `-edge 1` |
+| Emboss | `-emboss 0x5` |
+| Negate | `-negate` |
+| Oil Paint | `-paint 4` |
+| Posterize | `-posterize 4` |
+| Polaroid | `-polaroid 0` |
+| Sepia Tone | `-sepia-tone 65%` |
+| Solarize | `-solarize 80%` |
+| Sharpen | `-sharpen 0x5` |
+| Vignette | `-vignette 0x5` |
+| Zoomed | `-gravity Center -extent 1:1` |
+
+After applying an effect, the modified image is written to `~/.config/hypr/wallpaper_effects/.wallpaper_modified`, then swww transitions to it, `wallust` re-themes from the modified image, and `Refresh.sh` reloads everything.
+
+```bash
+# Example: how an effect is applied internally
+magick "$current_wallpaper" -blur 0x10 "$wallpaper_output"
+swww img -o "$focused_monitor" "$wallpaper_output" --transition-fps 60 --transition-type wipe --transition-duration 2
+wallust run "$wallpaper_output" -s
+"${SCRIPTSDIR}/Refresh.sh"
+```
+
+<Tip>
+  Choosing **No Effects** restores the original wallpaper from `~/.config/hypr/wallpaper_effects/.wallpaper_current` and re-runs wallust against it, effectively undoing any previously applied effect.
+</Tip>
+
+---
+
+## WallpaperRandom.sh
+
+**Location:** `~/.config/hypr/UserScripts/WallpaperRandom.sh`  
+**Keybind:** `Ctrl + Alt + W`
+
+Picks a random image from `~/Pictures/wallpapers/` and applies it immediately — no rofi menu. Uses a `random` swww transition type so each invocation uses a different animation.
+
+```bash
+# Core logic
+PICS=($(find ~/Pictures/wallpapers -type f \( -name "*.jpg" -o -name "*.jpeg" -o -name "*.png" -o -name "*.gif" \)))
+RANDOMPICS=${PICS[$RANDOM % ${#PICS[@]}]}
+
+swww query || swww-daemon --format xrgb && swww img -o $focused_monitor ${RANDOMPICS} \
+  --transition-fps 60 --transition-type random --transition-duration 1 \
+  --transition-bezier .43,1.19,1,.4
+
+# Then re-theme and refresh
+~/.config/hypr/scripts/WallustSwww.sh
+~/.config/hypr/scripts/Refresh.sh
+~/.config/hypr/scripts/walogram.sh
+```
+
+---
+
+## WallpaperAutoChange.sh
+
+**Location:** `~/.config/hypr/UserScripts/WallpaperAutoChange.sh`  
+**Keybind:** none (auto-cycle daemon)  
+**Status:** disabled by default
+
+Runs as a background daemon that shuffles through all images in a given directory, applying each one in turn and waiting a configurable interval before moving to the next. By default the interval is 1800 seconds (30 minutes).
+
+To enable it, uncomment **both** lines in `~/.config/hypr/UserConfigs/Startup_Apps.conf`:
+
+```conf
+# Before (disabled — both lines commented):
+# $SwwwRandom = $UserScripts/WallpaperAutoChange.sh
+# ...
+# exec-once = $SwwwRandom $wallDIR
+
+# After (enabled — uncomment both):
+$SwwwRandom = $UserScripts/WallpaperAutoChange.sh
+# ...
+exec-once = $SwwwRandom $wallDIR
+```
+
+`$wallDIR` is already defined as `$HOME/Pictures/wallpapers` in the same file.
+
+**To change the interval**, edit the `INTERVAL` variable in `WallpaperAutoChange.sh`:
+
+```bash
+# This controls (in seconds) when to switch to the next image
+INTERVAL=1800
+```
+
+The script calls `RefreshNoWaybar.sh` (not the full `Refresh.sh`) after each wallpaper change to avoid restarting waybar every 30 minutes.
+
+<Note>
+  The script requires a directory path as its first argument. When launched from `Startup_Apps.conf`, `$wallDIR` provides this. Running it manually: `~/.config/hypr/UserScripts/WallpaperAutoChange.sh ~/Pictures/wallpapers`
+</Note>
+
+---
+
+## WallustSwww.sh
+
+**Location:** `~/.config/hypr/scripts/WallustSwww.sh`  
+**Keybind:** none (called by other scripts)
+
+Reads the current wallpaper path from the swww cache for the focused monitor, symlinks it to `~/.config/rofi/.current_wallpaper` so rofi can use it as a background, copies it to `~/.config/hypr/wallpaper_effects/.wallpaper_current` for the effects pipeline, then runs `wallust` to regenerate all color templates.
+
+```bash
+# Get current wallpaper from swww cache
+cache_dir="$HOME/.cache/swww/"
+current_monitor=$(hyprctl monitors | awk '/^Monitor/{name=$2} /focused: yes/{print name}')
+cache_file="$cache_dir$current_monitor"
+
+wallpaper_path=$(grep -v 'Lanczos3' "$cache_file" | head -n 1)
+
+# Symlink for rofi background
+ln -sf "$wallpaper_path" "$HOME/.config/rofi/.current_wallpaper"
+
+# Copy for effects pipeline
+cp -r "$wallpaper_path" "$HOME/.config/hypr/wallpaper_effects/.wallpaper_current"
+
+# Run wallust (skipping tty and terminal changes with -s flag)
+wallust run "$wallpaper_path" -s &
+```
+
+<Tip>
+  To force a full re-theme without changing your wallpaper — for example after manually editing a wallust template — run this script directly:
+
+  ```bash
+  ~/.config/hypr/scripts/WallustSwww.sh
+  ```
+
+  Follow it with `Refresh.sh` to reload all applications:
+
+  ```bash
+  ~/.config/hypr/scripts/WallustSwww.sh && sleep 0.5 && ~/.config/hypr/scripts/Refresh.sh
+  ```
+</Tip>

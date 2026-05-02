@@ -1,0 +1,133 @@
+---
+title: "Hyprland configuration structure in Hyprlust"
+description: "Hyprlust splits Hyprland config into default configs/ files and user-owned UserConfigs/ files that survive updates, with pyprland and env var setup."
+---
+
+Hyprlust uses a two-tier configuration system. The `~/.config/hypr/configs/` directory holds default settings managed by the project — you should not edit these files directly because they will be overwritten when you update. Your personal overrides live in `~/.config/hypr/UserConfigs/`, which is never touched during updates. Every file in both directories is sourced by `hyprland.conf` at startup.
+
+## hyprland.conf source structure
+
+The root config file does nothing except define path variables and source every other file. Its full content is:
+
+```ini hyprland.conf
+# Default Configs
+$configs = $HOME/.config/hypr/configs
+
+source = $configs/Settings.conf
+source = $configs/Keybinds.conf
+
+# User Configs
+$UserConfigs = $HOME/.config/hypr/UserConfigs
+
+source = $UserConfigs/hyprgrass.conf
+source = $UserConfigs/Startup_Apps.conf
+source = $UserConfigs/ENVariables.conf
+source = $UserConfigs/Monitors.conf
+source = $UserConfigs/Laptops.conf
+source = $UserConfigs/LaptopDisplay.conf
+source = $UserConfigs/WindowRules.conf
+source = $UserConfigs/UserKeybinds.conf
+source = $UserConfigs/UserSettings.conf
+source = $UserConfigs/WorkspaceRules.conf
+```
+
+<Note>
+  `configs/Settings.conf` only runs the `initial-boot.sh` script. The bulk of default Hyprland settings (input, gestures, misc, render, cursor) live in `UserConfigs/UserSettings.conf` so you can tune them freely.
+</Note>
+
+## UserConfigs files
+
+Every file under `UserConfigs/` is yours to edit. The table below describes each file's purpose.
+
+| File | Purpose |
+|---|---|
+| `Startup_Apps.conf` | `exec-once` commands — autostarted apps, wallpaper daemon, clipboard, idle, pypr |
+| `ENVariables.conf` | Wayland backend env vars, Qt platform theme, XDG session vars |
+| `Monitors.conf` | Display resolution, refresh rate, scale, and transform |
+| `Laptops.conf` | Laptop-specific keybinds (brightness, keyboard backlight) |
+| `LaptopDisplay.conf` | Lid switch and display sleep rules for laptop hardware |
+| `WindowRules.conf` | Tag definitions, workspace assignments, opacity, float, layer rules |
+| `UserKeybinds.conf` | Your custom keybinds — safe to add without touching the defaults |
+| `UserSettings.conf` | Animation curves, blur, rounding, layout, input, decoration, xwayland |
+| `WorkspaceRules.conf` | Per-workspace behavior overrides (gaps, borders, monitor assignments) |
+| `hyprgrass.conf` | Touch gesture configuration via the hyprgrass plugin |
+
+## pyprland
+
+`pypr` is a Hyprland plugin daemon that adds features unavailable in vanilla Hyprland. It starts automatically via `exec-once = pypr &` in `Startup_Apps.conf`. Its configuration lives in `~/.config/hypr/pyprland.toml`.
+
+Hyprlust enables two plugins:
+
+```toml pyprland.toml
+[pyprland]
+plugins = [
+  "scratchpads",
+  "magnify",
+]
+
+[scratchpads.term]
+animation = "fromTop"
+command = "kitty --class kitty-dropterm"
+class = "kitty-dropterm"
+size = "75% 60%"
+```
+
+| Plugin | Keybind | What it does |
+|---|---|---|
+| `scratchpads` | `Super + Shift + Return` | Toggles a kitty terminal that drops down from the top edge, 75% wide and 60% tall |
+| `magnify` | `Super + Z` | Toggles a smooth zoom-in on the current monitor |
+
+<Tip>
+  The dropdown terminal class is `kitty-dropterm`, which is also assigned the `+terminal` tag in `WindowRules.conf`. This means it inherits the terminal opacity rule (`0.8` active / `0.7` inactive).
+</Tip>
+
+## Environment variables
+
+`ENVariables.conf` sets the backend and theming variables that Wayland applications read at startup.
+
+```ini ENVariables.conf
+env = CLUTTER_BACKEND,wayland
+env = GDK_BACKEND,wayland,x11
+env = QT_AUTO_SCREEN_SCALE_FACTOR,1
+env = QT_QPA_PLATFORM,wayland;xcb
+env = QT_QPA_PLATFORMTHEME,qt6ct
+env = QT_SCALE_FACTOR,1
+env = QT_WAYLAND_DISABLE_WINDOWDECORATION,1
+env = XDG_CURRENT_DESKTOP,Hyprland
+env = XDG_SESSION_DESKTOP,Hyprland
+env = XDG_SESSION_TYPE,wayland
+env = QT_SCALE_FACTOR_ROUNDING_POLICY,RoundPreferFloor
+env = EDITOR,nvim
+env = GDK_SCALE,1
+env = MOZ_ENABLE_WAYLAND,1
+env = ELECTRON_OZONE_PLATFORM_HINT,auto
+```
+
+| Variable | Value | Purpose |
+|---|---|---|
+| `GDK_BACKEND` | `wayland,x11` | GTK apps prefer Wayland, fall back to XWayland |
+| `QT_QPA_PLATFORM` | `wayland;xcb` | Qt apps prefer Wayland, fall back to XCB |
+| `QT_QPA_PLATFORMTHEME` | `qt6ct` | Applies qt6ct theme to Qt6 applications |
+| `QT_WAYLAND_DISABLE_WINDOWDECORATION` | `1` | Disables Qt client-side decorations on Wayland |
+| `XDG_SESSION_TYPE` | `wayland` | Declares Wayland session to portals and D-Bus services |
+| `MOZ_ENABLE_WAYLAND` | `1` | Forces Firefox to run natively on Wayland |
+| `ELECTRON_OZONE_PLATFORM_HINT` | `auto` | Lets Electron apps (VS Code, etc.) use Wayland where supported |
+
+<Note>
+  NVIDIA-specific variables (`WLR_NO_HARDWARE_CURSORS`, `LIBVA_DRIVER_NAME`, `GBM_BACKEND`, etc.) are present in the file but commented out. Uncomment them if you have an NVIDIA GPU.
+</Note>
+
+## Layout options
+
+Hyprlust defaults to the **master** layout. You can switch at runtime with `Super + Alt + L` (runs `ChangeLayout.sh`), or change the default permanently in `UserSettings.conf`.
+
+```ini UserSettings.conf
+general {
+  layout = master   # change to "dwindle" to make dwindle the default
+}
+```
+
+| Layout | Behavior |
+|---|---|
+| `master` | One master window on the left, stack of secondaries on the right. `mfact = 0.5` gives equal split. New windows open as master (`new_status = master`). |
+| `dwindle` | Recursive binary splitting. `pseudotile = yes` keeps windows at their natural size. `preserve_split = yes` remembers split direction. |

@@ -1,0 +1,143 @@
+---
+title: "Neovim setup with LazyVim in Hyprlust"
+description: "Hyprlust ships a LazyVim-based Neovim config with the neopywal plugin for wallust color integration and a QuickEdit keybind for fast config access."
+---
+
+Neovim is the default text editor in Hyprlust. It is set as the system `$EDITOR` through the Hyprland environment variable file, and a shell alias shortens the command to a single letter. The config is built on [LazyVim](https://www.lazyvim.org), a batteries-included Neovim distribution that manages plugins, keymaps, LSP, and formatting with sensible defaults.
+
+## Setting `$EDITOR`
+
+The environment variable is declared in `ENVariables.conf` so it is available to every Wayland process spawned by Hyprland:
+
+```ini ~/.config/hypr/UserConfigs/ENVariables.conf
+env = EDITOR, nvim
+```
+
+The ZSH config also defines a convenience alias so you can open files by typing `v`:
+
+```zsh ~/.zshrc
+alias v='nvim'
+```
+
+## Config structure
+
+The Neovim configuration lives at `~/.config/nvim/` and follows the standard LazyVim layout.
+
+| Path | Purpose |
+|---|---|
+| `init.lua` | Bootstrap entry point; loads `config.lazy` and sets the colorscheme |
+| `lua/config/lazy.lua` | Sets up `lazy.nvim`, imports LazyVim plugins, and configures the plugin manager |
+| `lua/config/options.lua` | Custom Neovim options (currently uses LazyVim defaults) |
+| `lua/config/keymaps.lua` | Custom keymaps on top of LazyVim defaults |
+| `lua/config/autocmds.lua` | Custom autocommands |
+| `lua/plugins/neopywal.lua` | Wallust color integration via the neopywal plugin |
+| `lazyvim.json` | LazyVim version tracking and enabled extras |
+
+The entry point sets the colorscheme immediately after bootstrapping plugins:
+
+```lua ~/.config/nvim/init.lua
+-- bootstrap lazy.nvim, LazyVim and your plugins
+require("config.lazy")
+vim.cmd.colorscheme("neopywal")
+```
+
+## Plugin management
+
+`lazy.lua` bootstraps [lazy.nvim](https://github.com/folke/lazy.nvim) and then loads two plugin specs: the full LazyVim distribution and your local `lua/plugins/` directory.
+
+```lua ~/.config/nvim/lua/config/lazy.lua
+require("lazy").setup({
+  spec = {
+    { "LazyVim/LazyVim", import = "lazyvim.plugins" },
+    { import = "plugins" },
+  },
+  defaults = {
+    lazy    = false,
+    version = false,  -- always use the latest git commit
+  },
+  checker = {
+    enabled = true,   -- periodically check for plugin updates
+    notify  = false,
+  },
+})
+```
+
+`lazyvim.json` tracks the installed LazyVim version and any enabled extras. In Hyprlust the extras list is empty — the base LazyVim set is used without additional language packs:
+
+```json ~/.config/nvim/lazyvim.json
+{
+  "extras": [],
+  "install_version": 8,
+  "version": 8
+}
+```
+
+## Wallust color integration
+
+Colors are applied to Neovim through the [neopywal.nvim](https://github.com/RedsXDD/neopywal.nvim) plugin. It reads the wallust palette that pywal/wallust writes to `~/.cache/wallust/colors_neopywal.vim` and applies those colors as the active colorscheme.
+
+```lua ~/.config/nvim/lua/plugins/neopywal.lua
+return {
+  'RedsXDD/neopywal.nvim',
+  name     = 'neopywal',
+  lazy     = false,
+  priority = 1000,
+  opts = {
+    use_palette = 'wallust',
+  },
+}
+```
+
+Setting `priority = 1000` ensures neopywal loads before any other plugin that might set a colorscheme. Setting `use_palette = 'wallust'` tells neopywal to read from the wallust-generated palette file rather than the default pywal cache.
+
+<Note>
+  After changing your wallpaper, Neovim picks up the new palette the next time it starts. If you have a running session, run `:colorscheme neopywal` to reload colors without restarting.
+</Note>
+
+## QuickEdit — fast access to Hyprland config files
+
+Press `Super + E` to open a rofi menu that lets you jump to any Hyprland configuration file in a new Kitty window running Neovim. This is handled by `QuickEdit.sh`:
+
+```bash ~/.config/hypr/UserScripts/QuickEdit.sh
+edit=${EDITOR:-nvim}
+tty=kitty
+# ...
+$tty -e $edit "$file"
+```
+
+The menu exposes ten files:
+
+| Option | File |
+|---|---|
+| 1. Edit Env-variables | `UserConfigs/ENVariables.conf` |
+| 2. Edit Window-Rules | `UserConfigs/WindowRules.conf` |
+| 3. Edit Startup_Apps | `UserConfigs/Startup_Apps.conf` |
+| 4. Edit User-Keybinds | `UserConfigs/UserKeybinds.conf` |
+| 5. Edit Monitors | `UserConfigs/Monitors.conf` |
+| 6. Edit Laptop-Keybinds | `UserConfigs/Laptops.conf` |
+| 7. Edit User-Settings | `UserConfigs/UserSettings.conf` |
+| 8. Edit Workspace-Rules | `UserConfigs/WorkspaceRules.conf` |
+| 9. Edit Default-Settings | `configs/Settings.conf` |
+| 10. Edit Default-Keybinds | `configs/Keybinds.conf` |
+
+The keybind is defined in `Keybinds.conf`:
+
+```ini ~/.config/hypr/configs/Keybinds.conf
+bind = $mainMod, E, exec, $UserScripts/QuickEdit.sh
+```
+
+## LazyVim features
+
+LazyVim ships with a large default plugin set. Notable capabilities included out of the box:
+
+- **LSP** — `nvim-lspconfig` with automatic server setup via `mason.nvim`
+- **Completion** — `nvim-cmp` with LSP, buffer, path, and snippet sources
+- **Treesitter** — syntax highlighting and text objects for dozens of languages
+- **Fuzzy finding** — `telescope.nvim` or `fzf-lua` for files, buffers, and grep
+- **Git** — `gitsigns.nvim` for inline diff markers and `lazygit` integration
+- **Formatting and linting** — `conform.nvim` and `nvim-lint`
+- **UI** — `lualine.nvim` status bar, `bufferline.nvim`, and `noice.nvim` for command UI
+
+<Tip>
+  Run `:LazyExtras` inside Neovim to browse and enable optional language packs (Go, Python, TypeScript, Rust, etc.) without editing any Lua files manually.
+</Tip>

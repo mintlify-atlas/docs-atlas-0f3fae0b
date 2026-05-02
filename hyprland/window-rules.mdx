@@ -1,0 +1,134 @@
+---
+title: "Window rules, tags, and workspace assignments"
+description: "How Hyprlust uses tags to group apps into categories, then applies workspace placement, opacity, float, and layer blur rules uniformly per tag."
+---
+
+`~/.config/hypr/UserConfigs/WindowRules.conf` is where all window behaviour is defined. Rather than writing individual rules for every application, Hyprlust uses Hyprland's tag system: apps are first assigned to named tags (`+browser`, `+terminal`, `+im`, etc.), and then a single rule targets the entire tag. This keeps the file maintainable — to add a new browser, you only add one `windowrule = tag +browser` line and it immediately inherits all browser rules.
+
+<Note>
+  The tag-based `windowrule` syntax requires Hyprland 0.48 or later. Earlier releases need the legacy `windowrulev2` format.
+</Note>
+
+## Defined tags
+
+<AccordionGroup>
+  <Accordion title="Application tags">
+
+| Tag | Matched apps |
+|---|---|
+| `+browser` | Firefox, Chrome, Chromium, Edge, Brave, Thorium, Cachy, Zen |
+| `+terminal` | Alacritty, kitty, kitty-dropterm |
+| `+email` | Thunderbird, Evolution, Betterbird |
+| `+projects` | VSCodium, VSCode, all JetBrains IDEs (`jetbrains-.+`) |
+| `+im` | Discord, WebCord, Vesktop, Ferdium, WhatsApp for Linux, ZapZap, Telegram, Teams |
+| `+games` | gamescope, Steam game processes (`steam_app_\d+`) |
+| `+gamestore` | Steam, Lutris, Heroic Games Launcher |
+| `+file-manager` | Thunar, Nautilus, PCManFM-Qt, Warp |
+| `+multimedia` | Audacious |
+| `+multimedia_video` | mpv, VLC |
+| `+screenshare` | OBS Studio |
+| `+wallpaper` | Waytrogen |
+| `+settings` | ROG Control, pavucontrol, nm-connection-editor, blueman-manager, qt5ct, qt6ct, polkit, Kvantum, baobab, gnome-disks, file-roller, rofi, yad, xdg-desktop-portal-gtk |
+| `+viewer` | gnome-system-monitor, MissionCenter, evince, eog, Loupe, imv-dir |
+| `+notif` | swaync windows |
+| `+KooL_Cheat` | KooL Quick Cheat Sheet window (by title) |
+| `+KooL_Settings` | KooL Hyprland Settings window (by title) |
+| `+KooL-Settings` | nwg-displays, nwg-look |
+
+  </Accordion>
+</AccordionGroup>
+
+## Workspace assignments
+
+Windows are automatically moved to a workspace when they open. The table below lists the active rules (non-silent unless noted).
+
+| Workspace | Tag / Class | Behaviour |
+|---|---|---|
+| 1 | `tag:email*` | Email clients open here |
+| 2 | `tag:browser*` | Browsers open here |
+| 3 | `class:^([Tt]hunar)$` | Thunar file manager opens here |
+| 4 | `tag:im*` | Instant messaging apps open here |
+| 4 | `tag:screenshare*` | OBS opens here silently |
+| 5 | `tag:gamestore*` | Steam, Lutris, Heroic open here |
+| 6 | `class:virt-manager` | virt-manager opens here silently |
+| 8 | `tag:games*` | Running games open here |
+| 9 | `tag:multimedia*` | Audacious opens here silently |
+
+<Tip>
+  To assign an app to a different workspace, edit `WindowRules.conf` and add or change a `windowrule = workspace N, ...` line. Use `silent` to move the window without switching to that workspace automatically.
+</Tip>
+
+## Opacity rules
+
+Opacity values are written as `active inactive`. A value of `1` means fully opaque; `0.8` means 80% opaque.
+
+| Tag | Active opacity | Inactive opacity |
+|---|---|---|
+| `browser` | 1.0 | 1.0 |
+| `projects` | 0.9 | 0.8 |
+| `im` | 0.94 | 0.86 |
+| `multimedia` | 0.94 | 0.86 |
+| `file-manager` | 0.9 | 0.8 |
+| `terminal` | 0.8 | 0.7 |
+| `settings` | 0.8 | 0.7 |
+| `viewer` | 0.82 | 0.75 |
+| `wallpaper` | 0.9 | 0.7 |
+| `multimedia_video` | 1.0 | 1.0 (noblur also applied) |
+| gedit / TextEditor / mousepad | 0.8 | 0.7 |
+| deluge | 0.9 | 0.8 |
+| Picture-in-Picture | 0.95 | 0.75 |
+
+You can override opacity on the active window at runtime with `Super + Alt + O` (toggles fully opaque).
+
+## Float rules
+
+The following tags and classes always open as floating windows:
+
+| Rule | What floats |
+|---|---|
+| `tag:KooL_Cheat*` | Keybind cheat sheet |
+| `tag:wallpaper*` | Waytrogen wallpaper picker |
+| `tag:settings*` | All settings apps (pavucontrol, rofi, polkit, etc.) |
+| `tag:viewer*` | Image viewers, system monitor, evince |
+| `tag:KooL-Settings*` | nwg-displays, nwg-look |
+| `class:Zoom` / `onedriver` | Zoom and OneDrive GUI |
+| `class:mpv` / `Clapper` | Video players |
+| `class:Calculate-gtk` / `gnome-Calculator` | Calculators |
+| `class:Ferdium` | Ferdium messaging hub |
+| `title:Picture-in-Picture` | Browser PiP windows (also pinned) |
+| `title:Authentication Required` | Polkit authentication dialogs |
+
+Popups and dialogs also float automatically: "Save As", "Add Folder to Workspace", "Open Files", "Preview", and Steam / VSCode / Thunar sub-windows that don't match their main window title.
+
+## Layer rules
+
+Layer rules apply to UI surfaces that are not regular windows (bars, notifications, launchers).
+
+| Layer | Rules applied |
+|---|---|
+| `waybar` | `blur`, `blurpopups`, `ignorezero`, `ignorealpha 0.55` |
+| `swaync-control-center` | `blur`, `ignorezero`, `animation popin 80%` |
+| `swaync-notification-window` | `blur`, `ignorezero`, `animation slide` |
+| `rofi` | `blur`, `ignorezero` |
+| `gtk-layer-shell` | `blur`, `ignorezero` |
+| `logout_dialog` | `blur` |
+| `noanim` | `noanim` (disables animation for surfaces that set this hint) |
+
+## Adding custom rules
+
+Edit `~/.config/hypr/UserConfigs/WindowRules.conf` directly. To add a new app to an existing tag:
+
+```ini WindowRules.conf
+# Add qutebrowser to the browser tag
+windowrule = tag +browser, class:^(qutebrowser)$
+```
+
+To create a new tag with its own opacity and workspace:
+
+```ini WindowRules.conf
+# New tag for a notes app
+windowrule = tag +notes, class:^(obsidian)$
+windowrule = workspace 7, tag:notes*
+windowrule = opacity 0.92 0.85, tag:notes*
+windowrule = float, tag:notes*
+```

@@ -1,0 +1,138 @@
+---
+title: "rofi launcher, search, and wallpaper picker"
+description: "rofi serves as Hyprlust's app launcher, wallpaper picker, emoji picker, clipboard manager, web search, and more — each with a dedicated config file."
+---
+
+rofi is the universal picker in Hyprlust. Rather than a single-purpose launcher, it is used for more than ten distinct workflows, each driven by its own `.rasi` config file in `~/.config/rofi/`. The master config at `~/.config/rofi/config.rasi` sets shared defaults — icon display, hover-select behavior, border radius, and blur transparency — while each per-task config inherits and overrides only what it needs.
+
+## App launcher
+
+Press `Super + D` or tap the `Super` key alone to open the application launcher in `drun` mode. Both bindings are defined in `UserKeybinds.conf`:
+
+```ini ~/.config/hypr/UserConfigs/UserKeybinds.conf
+bind  = $mainMod, D, exec, pkill rofi || rofi -show drun -modi drun,filebrowser,window
+bindr = $mainMod, $mainMod_L, exec, pkill rofi || rofi -show drun -modi drun,filebrowser
+```
+
+The `pkill rofi` prefix dismisses any already-open rofi window before spawning a new one, which makes the keybind a reliable toggle.
+
+## Master config
+
+`config.rasi` establishes the shared visual baseline inherited by all other rofi configs:
+
+```rasi ~/.config/rofi/config.rasi
+configuration {
+    modi:                "drun,run,filebrowser";
+    show-icons:          true;
+    display-drun:        "Apps";
+    display-run:         "Run";
+    display-filebrowser: "Files";
+    display-window:      "Windows";
+    drun-display-format: "{name}";
+    hover-select:        true;
+    me-select-entry:     "MouseSecondary";
+    me-accept-entry:     "MousePrimary";
+    window-format:       "{w} · {c} · {t}";
+    dpi:                 1;
+}
+
+/* Load wallust-generated colors */
+@theme "~/.config/rofi/wallust/colors-rofi.rasi"
+
+/* Global color aliases */
+* {
+    background-alt: @selected-active-background;
+    selected:       @selected-urgent-background;
+    active:         @selected-normal-background;
+    urgent:         @selected;
+    text-selected:  @background;
+    text-color:     @foreground;
+    border-color:   @selected;
+}
+
+window {
+    border:        2px;
+    border-radius: 30px;
+    transparency:  "real";
+    location:      center;
+    anchor:        center;
+}
+```
+
+## Wallust color integration
+
+wallust generates `~/.config/rofi/wallust/colors-rofi.rasi` each time you change your wallpaper. `config.rasi` imports this file with `@theme`, so every rofi dialog automatically reflects the active wallpaper's palette. The `wallust/` directory inside `~/.config/rofi/` is the only file in that directory you should not edit by hand.
+
+## All rofi keybinds
+
+| Keybind | Task | Config file |
+|---|---|---|
+| `Super + D` / `Super` | App launcher | `config.rasi` |
+| `Super + W` | Wallpaper picker | `config-wallpaper.rasi` |
+| `Super + Shift + W` | Wallpaper effects | `config-wallpaper-effect.rasi` |
+| `Super + Ctrl + B` | Waybar style picker | `config-waybar-style.rasi` |
+| `Super + Alt + B` | Waybar layout picker | `config-waybar-layout.rasi` |
+| `Super + Alt + E` | Emoji picker | `config-emoji.rasi` |
+| `Super + S` | Web search | `config-search.rasi` |
+| `Super + Alt + V` | Clipboard manager | `config-clipboard.rasi` |
+| `Super + Shift + M` | RofiBeats online music | `config-rofi-Beats.rasi` |
+| `Super + Shift + O` | ZSH theme changer | `config-zsh-theme.rasi` |
+
+### Wallpaper picker (`Super + W`)
+
+Opens a visual grid of wallpapers from `~/Pictures/wallpapers`. Selecting one applies it with `swww`, runs wallust to extract a palette, and calls `Refresh.sh` to propagate new colors to all running applications.
+
+### Wallpaper effects (`Super + Shift + W`)
+
+Presents a list of imagemagick filters — blur, pixelate, vignette, and others — that are applied to the wallpaper image before swww displays it and wallust processes it for theming.
+
+### Emoji picker (`Super + Alt + E`)
+
+A searchable list of Unicode emoji. The selected character is copied to the clipboard via `wl-copy`.
+
+### Web search (`Super + S`)
+
+Accepts free-text input and opens the query in your default browser. The search provider is configured inside `RofiSearch.sh`.
+
+### Clipboard manager (`Super + Alt + V`)
+
+Shows the history stored by `cliphist`, which monitors both text and image clipboard content. Two `wl-paste` watchers are started at login in `Startup_Apps.conf`:
+
+```ini ~/.config/hypr/UserConfigs/Startup_Apps.conf
+exec-once = wl-paste --type text  --watch cliphist store
+exec-once = wl-paste --type image --watch cliphist store
+```
+
+### RofiBeats (`Super + Shift + M`)
+
+Provides an online music streaming interface. Uses `config-rofi-Beats.rasi` and `config-rofi-Beats-menu.rasi` for its two-stage menu.
+
+### ZSH theme changer (`Super + Shift + O`)
+
+Runs `ZshChangeTheme.sh`, which lists available oh-my-zsh themes and writes the chosen theme to `~/.zshrc`, then reloads the shell.
+
+## Config files in `~/.config/rofi/`
+
+```
+~/.config/rofi/
+├── config.rasi                   # Master config, loaded by all others
+├── config-clipboard.rasi
+├── config-compact.rasi           # Used by QuickEdit.sh
+├── config-emoji.rasi
+├── config-long.rasi
+├── config-rofi-Beats.rasi
+├── config-rofi-Beats-menu.rasi
+├── config-search.rasi
+├── config-wallpaper-effect.rasi
+├── config-wallpaper.rasi
+├── config-waybar-layout.rasi
+├── config-waybar-style.rasi
+├── config-zsh-theme.rasi
+├── resolution/                   # Screen-resolution-specific overrides
+└── wallust/                      # Generated by wallust — do not edit
+    └── colors-rofi.rasi
+```
+
+<Note>
+  If rofi is already open when you press a keybind, the `pkill rofi` prefix in each binding closes the existing window first. This makes every rofi keybind a reliable toggle rather than spawning multiple instances.
+</Note>

@@ -1,0 +1,194 @@
+---
+title: "Wallust palette generation and template configuration"
+description: "How wallust extracts a 16-color palette from your wallpaper and writes it to every configured application through a template system."
+---
+
+[wallust](https://codeberg.org/explosion-mental/wallust) is the color engine at the center of Hyprlust's theming pipeline. Given a wallpaper image, it extracts a set of 16 colors, maps them onto a palette scheme, and writes the results to a configurable set of template files — one for each application. Every time you change your wallpaper, wallust re-runs and every themed application gets updated colors without any manual intervention.
+
+## Configuration file
+
+wallust is configured at `~/.config/wallust/wallust.toml`. The full configuration used in Hyprlust is:
+
+```toml
+backend = "kmeans"
+color_space = "labmixed"
+palette = "dark"
+check_contrast = true
+threshold = 11
+```
+
+## Configuration options
+
+### Backend
+
+The `backend` setting controls how wallust samples the image before extracting colors.
+
+| Value | Description |
+|---|---|
+| `full` | Processes the full-resolution image. Most accurate, slowest. |
+| `resized` | Resizes the image before processing. Faster with similar results. |
+| `wal` | Compatible with pywal's sampling method. |
+| `thumb` | Uses the image thumbnail. Very fast. |
+| `fastresize` | Fastest resize method; lower accuracy. |
+| `kmeans` | Uses k-means clustering on the full image. Good color representation. |
+
+Hyprlust uses `kmeans`, which produces well-distributed colors that represent the dominant hues in the image.
+
+### Color space
+
+The `color_space` setting controls which perceptual color model is used when selecting the most prominent colors.
+
+| Value | Description |
+|---|---|
+| `lab` | CIE L\*a\*b\* — perceptually uniform, good for natural images. |
+| `labmixed` | Lab with mixed heuristics. Balances accuracy and variety. |
+| `lch` | LCH (cylindrical Lab). Produces vibrant, hue-aware palettes. |
+| `lchmixed` | LCH with mixed heuristics. |
+
+Hyprlust uses `labmixed`, which tends to produce palettes that work well across a wide variety of wallpaper styles.
+
+### Palette
+
+The `palette` setting controls how the 16 extracted colors are arranged into a usable scheme.
+
+| Value | Description |
+|---|---|
+| `dark` | 8 dark colors with a dark background and light foreground contrast. |
+| `dark16` | Same as `dark` but fills all 16 slots using color opacity tricks. |
+| `harddark` | Like `dark` but with harder, more saturated hue colors. |
+| `harddark16` | `harddark` with 16-color variation. |
+| `light` | Light background, dark foreground. |
+| `light16` | `light` with 16-color variation. |
+| `softdark` | Uses the lightest extracted colors against a dark background. Inverted `dark`. |
+| `softdark16` | `softdark` with 16-color variation. |
+| `softlight` | Light background with soft pastel colors. Counterpart to `harddark`. |
+| `softlight16` | `softlight` with 16-color variation. |
+
+<Tip>
+  `dark` works well with the widest variety of wallpapers. If colors feel too muted, try `harddark`. For pastel or illustration-style wallpapers, `softdark` or `softlight` often gives better results.
+</Tip>
+
+### Contrast checking
+
+```toml
+check_contrast = true
+threshold = 11
+```
+
+When `check_contrast` is enabled, wallust measures the perceptual difference between similar colors using a delta-E scale and replaces any color pair that falls below the `threshold` value. A threshold of `11` means colors with a difference of 11 or less (i.e., "more similar than opposite" on the delta-E scale) are considered too close and one is replaced.
+
+The delta-E scale reference:
+
+| Range | Meaning |
+|---|---|
+| 1 | Not perceptible by human eyes |
+| 1–2 | Perceptible only through close observation |
+| 2–10 | Perceptible at a glance |
+| 11–49 | Colors are more similar than opposite |
+| 100 | Colors are exact opposites |
+
+## Template system
+
+wallust uses a template system to write colors to each application's config file. Each template entry in `wallust.toml` specifies a source template file and an output target path.
+
+```toml
+[templates]
+cava.template = 'colors-cava'
+cava.target = '~/.config/cava/config'
+
+hypr.template = 'colors-hyprland.conf'
+hypr.target = '~/.config/hypr/wallust/wallust-hyprland.conf'
+
+rofi.template = 'colors-rofi.rasi'
+rofi.target = '~/.config/rofi/wallust/colors-rofi.rasi'
+
+waybar.template = 'colors-waybar.css'
+waybar.target = '~/.config/waybar/wallust/colors-waybar.css'
+
+kitty.template = 'colors-kitty.conf'
+kitty.target = '~/.config/kitty/kitty-colors.conf'
+
+swaync.template = 'colors-swaync.css'
+swaync.target = '~/.config/swaync/wallust/colors-wallust.css'
+
+zathura.template = 'colors-zathura'
+zathura.target = '~/.config/zathura/zathurarc'
+
+rmpc = { template = 'rmpc.ron', target = '~/.config/rmpc/themes/wallust.ron'}
+
+neopywal.template = "colors_neopywal.vim"
+neopywal.target = "~/.cache/wallust/colors_neopywal.vim"
+
+shell-colors = { src = "colors.sh", dst = "~/.cache/wal/colors.sh" }
+wallpaper-path = { src = "wallpaper", dst = "~/.cache/wal/wal"}
+```
+
+Template source files live in `~/.config/wallust/templates/`. wallust substitutes color variables in each template and writes the rendered file to the corresponding target path.
+
+## Color variables
+
+wallust exposes 18 color variables for use in templates:
+
+| Variable | Role |
+|---|---|
+| `$background` | Primary background color |
+| `$foreground` | Primary foreground / text color |
+| `$color0`–`$color7` | 8 base palette colors |
+| `$color8`–`$color15` | 8 extended colors (often variations of `$color0`–`$color7`) |
+
+In the Hyprland config, these variables are sourced directly from the generated file:
+
+```ini
+# ~/.config/hypr/UserConfigs/UserSettings.conf
+source = $HOME/.config/hypr/wallust/wallust-hyprland.conf
+```
+
+They are then used throughout the Hyprland configuration for border colors, shadow colors, and groupbar colors:
+
+```ini
+col.active_border   = $color12
+col.inactive_border = $background
+shadow.color        = $color12
+shadow.color_inactive = $color2
+```
+
+An example of the generated output from a blue-toned wallpaper:
+
+```ini
+$background = rgb(000007)
+$foreground = rgb(BFE3EA)
+$color0  = rgb(000009)
+$color1  = rgb(60697E)
+$color2  = rgb(BA4F80)
+$color3  = rgb(4F7F96)
+$color4  = rgb(BE869D)
+$color5  = rgb(47A6BD)
+$color6  = rgb(49AEC4)
+$color7  = rgb(9BCED9)
+$color8  = rgb(6D9098)
+$color9  = rgb(60697E)
+$color10 = rgb(BA4F80)
+$color11 = rgb(4F7F96)
+$color12 = rgb(BE869D)
+$color13 = rgb(47A6BD)
+$color14 = rgb(49AEC4)
+$color15 = rgb(9BCED9)
+```
+
+## Switching palette mode
+
+To change the overall aesthetic of the generated colors, edit the `palette` value in `~/.config/wallust/wallust.toml` and then re-run wallust against your current wallpaper:
+
+```bash
+wallust run ~/.cache/wal/wal -s
+```
+
+The path `~/.cache/wal/wal` is maintained by wallust and always points to the last wallpaper that was set. After running this command, execute `Refresh.sh` to reload applications:
+
+```bash
+~/.config/hypr/scripts/Refresh.sh
+```
+
+<Note>
+  The `wallust-hyprland.conf` file in `~/.config/hypr/wallust/` is overwritten on every wallpaper change. Do not edit it directly — edit the template at `~/.config/wallust/templates/colors-hyprland.conf` instead.
+</Note>

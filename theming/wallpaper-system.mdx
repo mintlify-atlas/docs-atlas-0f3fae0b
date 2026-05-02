@@ -1,0 +1,124 @@
+---
+title: "Wallpaper selection and automatic theming pipeline"
+description: "How selecting a wallpaper in Hyprlust automatically recolors every application — from your terminal and status bar to your notification daemon."
+---
+
+Hyprlust wires together [swww](https://github.com/LGFae/swww), [wallust](https://codeberg.org/explosion-mental/wallust), and a set of Hyprland scripts into a single pipeline: pick a wallpaper and every application that supports theming updates its color scheme to match. Nothing needs manual configuration after the initial setup.
+
+## How the pipeline works
+
+<Steps>
+  <Step title="Select a wallpaper with Super + W">
+    Pressing `Super + W` launches `WallpaperSelect.sh`, which opens a rofi picker populated with every image found in `~/Pictures/wallpapers/`. Supported formats are `.jpg`, `.jpeg`, `.png`, and `.gif`. GIF filenames appear as plain text; all other formats show a thumbnail preview directly in the picker. A `. random` entry at the top picks a random image from the directory.
+  </Step>
+  <Step title="swww transitions to the new wallpaper">
+    Once you choose an image, `swww img` is called with a smooth animated transition:
+
+    ```bash
+    --transition-fps 60 --transition-type any --transition-duration 2
+    ```
+
+    `swww-daemon` is started automatically if it is not already running. The transition targets the focused monitor, leaving other monitors unaffected.
+  </Step>
+  <Step title="WallustSwww.sh reads the active wallpaper">
+    After the transition, `WallustSwww.sh` reads the current wallpaper path from swww's cache at `~/.cache/swww/<monitor>`. It symlinks the image to `~/.config/rofi/.current_wallpaper` (used as the rofi wallpaper selector background) and copies it to `~/.config/hypr/wallpaper_effects/.wallpaper_current` for use by the effects script.
+  </Step>
+  <Step title="wallust generates a color palette">
+    `WallustSwww.sh` then runs:
+
+    ```bash
+    wallust run "$wallpaper_path" -s
+    ```
+
+    The `-s` flag skips terminal and TTY color changes, limiting output to the configured templates. wallust extracts 16 colors from the image using the configured backend and color space, then writes each template file to its target path.
+  </Step>
+  <Step title="Color templates are written for each application">
+    wallust renders one file per configured application. The complete list of targets is:
+
+    | Application | Output file |
+    |---|---|
+    | Hyprland | `~/.config/hypr/wallust/wallust-hyprland.conf` |
+    | Waybar | `~/.config/waybar/wallust/colors-waybar.css` |
+    | Kitty | `~/.config/kitty/kitty-colors.conf` |
+    | rofi | `~/.config/rofi/wallust/colors-rofi.rasi` |
+    | swaync | `~/.config/swaync/wallust/colors-wallust.css` |
+    | zathura | `~/.config/zathura/zathurarc` |
+    | rmpc | `~/.config/rmpc/themes/wallust.ron` |
+    | cava | `~/.config/cava/config` |
+    | Neovim (neopywal) | `~/.cache/wallust/colors_neopywal.vim` |
+    | Shell colors | `~/.cache/wal/colors.sh` |
+  </Step>
+  <Step title="Refresh.sh reloads running applications">
+    Finally, `Refresh.sh` kills and restarts waybar, swaync, and ags so they load the new color files:
+
+    ```bash
+    # Kill existing instances
+    _ps=(waybar rofi swaync ags)
+    for _prs in "${_ps[@]}"; do
+        pidof "${_prs}" && pkill "${_prs}"
+    done
+    ags -q
+    sleep 0.3
+    waybar &
+    sleep 0.5
+    swaync &
+    ags &
+    ```
+
+    Kitty, rofi, and zathura pick up their new color files the next time they are opened or refreshed. Neovim picks up the neopywal colors on the next launch if the neopywal plugin is configured.
+  </Step>
+</Steps>
+
+## Additional wallpaper modes
+
+### Wallpaper effects (Super + Shift + W)
+
+`WallpaperEffects.sh` applies an ImageMagick filter to the current wallpaper before setting it. A rofi menu lets you choose from the following effects:
+
+| Effect | ImageMagick operation |
+|---|---|
+| Black & White | `-colorspace gray -sigmoidal-contrast 10,40%` |
+| Blurred | `-blur 0x10` |
+| Charcoal | `-charcoal 0x5` |
+| Edge Detect | `-edge 1` |
+| Emboss | `-emboss 0x5` |
+| Negate | `-negate` |
+| Oil Paint | `-paint 4` |
+| Posterize | `-posterize 4` |
+| Polaroid | `-polaroid 0` |
+| Sepia Tone | `-sepia-tone 65%` |
+| Solarize | `-solarize 80%` |
+| Sharpen | `-sharpen 0x5` |
+| Vignette | `-vignette 0x5` |
+| Zoomed | `-gravity Center -extent 1:1` |
+| No Effects | Reverts to the original unmodified wallpaper |
+
+The modified image is saved to `~/.config/hypr/wallpaper_effects/.wallpaper_modified`. wallust then runs against the modified image, so colors are extracted from the filtered version.
+
+### Random wallpaper (Ctrl + Alt + W)
+
+`WallpaperRandom.sh` picks a random image from `~/Pictures/wallpapers/` and applies it immediately with a `random` transition type at 60 fps over 1 second. wallust and `Refresh.sh` run automatically after the transition.
+
+### Auto-changing wallpaper
+
+`WallpaperAutoChange.sh` cycles through a directory of images at a configurable interval (default: 1800 seconds / 30 minutes). It is disabled by default. To enable it, uncomment **both** lines in `~/.config/hypr/UserConfigs/Startup_Apps.conf`:
+
+```ini
+# Uncomment this variable definition:
+$SwwwRandom = $UserScripts/WallpaperAutoChange.sh
+
+# And uncomment this exec-once line:
+exec-once = $SwwwRandom $wallDIR
+```
+
+<Note>
+  `WallpaperAutoChange.sh` uses a `simple` transition type and calls `RefreshNoWaybar.sh` instead of `Refresh.sh`, avoiding the waybar restart overhead on every cycle.
+</Note>
+
+## Wallpaper directory
+
+Wallpapers are read from `~/Pictures/wallpapers/`. The directory must exist before launching the wallpaper selector. Subdirectories are not scanned — all images must be placed directly in the wallpapers folder.
+
+<Tip>
+  A curated collection of wallpapers matched to Hyprlust is available at [github.com/NischalDawadi/Wallpapers](https://github.com/NischalDawadi/Wallpapers).
+</Tip>

@@ -1,0 +1,69 @@
+---
+title: "Hyprlust: Minimal Hyprland dotfiles for Wayland"
+description: "Hyprlust is an aesthetic, minimal Hyprland dotfiles setup with dynamic wallpaper theming, custom keybinds, and a curated suite of Wayland-native tools."
+---
+
+Hyprlust is a complete, opinionated dotfiles configuration for [Hyprland](https://hyprland.org) — the dynamic tiling Wayland compositor. It combines a carefully tuned Hyprland setup with a full suite of terminal and GUI tools, all unified through a dynamic color theming system powered by [wallust](https://codeberg.org/explosion-mental/wallust). Change your wallpaper and watch every application — your terminal, status bar, lock screen, notifications, and music player — instantly retheme to match.
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Clone the repo and set up dependencies to get Hyprlust running on your system.
+  </Card>
+  <Card title="Quickstart" icon="bolt" href="/quickstart">
+    Get from a fresh Hyprland install to a fully themed desktop in minutes.
+  </Card>
+  <Card title="Hyprland Configuration" icon="sliders" href="/hyprland/overview">
+    Understand the config structure, layouts, keybinds, and window rules.
+  </Card>
+  <Card title="Theming & Wallpapers" icon="palette" href="/theming/wallpaper-system">
+    Learn how wallust propagates colors across every application automatically.
+  </Card>
+</CardGroup>
+
+## What's included
+
+Hyprlust ships a complete, cohesive desktop environment built around Hyprland. Every component is pre-configured and integrated:
+
+<CardGroup cols={2}>
+  <Card title="Hyprland" icon="window-restore">
+    Master and dwindle tiling layouts, smooth animations, blur, and per-app window rules.
+  </Card>
+  <Card title="Waybar" icon="bars">
+    Status bar with multiple style presets, all themed by wallust colors.
+  </Card>
+  <Card title="Kitty" icon="terminal">
+    GPU-accelerated terminal with wallust-generated color schemes applied automatically.
+  </Card>
+  <Card title="Neovim (LazyVim)" icon="code">
+    Full IDE setup powered by LazyVim with neopywal for wallust color integration.
+  </Card>
+  <Card title="rofi" icon="magnifying-glass">
+    App launcher, wallpaper selector, emoji picker, clipboard manager, and web search.
+  </Card>
+  <Card title="rmpc" icon="music">
+    Terminal MPD client with wallust-themed UI and album art support.
+  </Card>
+  <Card title="Yazi" icon="folder-open">
+    Blazing-fast terminal file manager with previews for images, video, and PDFs.
+  </Card>
+  <Card title="ZSH" icon="chevron-right">
+    Shell with starship prompt, zoxide smart navigation, fzf fuzzy finding, and autosuggestions.
+  </Card>
+</CardGroup>
+
+## Dynamic theming
+
+The standout feature of Hyprlust is its unified theming pipeline. When you select a wallpaper using `Super + W`, the following happens automatically:
+
+1. [swww](https://github.com/LGFae/swww) transitions to the new wallpaper with a smooth animation
+2. `wallust` extracts a color palette from the wallpaper image
+3. Generated color templates are applied to Hyprland, Waybar, Kitty, rofi, swaync, Neovim, rmpc, and zathura
+4. A `Refresh.sh` script reloads all running applications to pick up the new colors
+
+<Tip>
+  You can also apply imagemagick wallpaper effects before theming using `Super + Shift + W`. Effects include blur, pixelate, vignette, and more.
+</Tip>
+
+## Configuration philosophy
+
+Hyprlust separates default configs from user-customizable files. Everything in `~/.config/hypr/UserConfigs/` and `~/.config/hypr/UserScripts/` is yours to modify freely and will not be overwritten during updates. The core configs in `~/.config/hypr/configs/` contain sensible defaults that you can override through the UserConfigs files.

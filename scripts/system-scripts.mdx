@@ -1,0 +1,396 @@
+---
+title: "System utility scripts reference for Hyprlust"
+description: "Reference for Hyprlust's system scripts covering display, screenshots, Waybar, volume, media, lock screen, clipboard, and user automation."
+---
+
+The `scripts/` directory contains a suite of system utility scripts that handle everything from toggling blur and animations to taking screenshots, managing the clipboard, and controlling media playback. Most are wired to keybinds in `~/.config/hypr/configs/Keybinds.conf`. The scripts in `UserScripts/` extend this with user-owned utilities like config editing, MPD control, and screen recording. This page covers each script's purpose, keybind, and the flags or behaviors you need to know.
+
+---
+
+## Display and visuals
+
+### ChangeBlur.sh
+
+**Location:** `~/.config/hypr/scripts/ChangeBlur.sh`  
+**Keybind:** `Super + Shift + B`
+
+Toggles Hyprland's blur between two states. When blur passes are set to 2 (normal), the script drops them to 1 with a smaller blur size (reduced). When already at 1, it restores to normal.
+
+```bash
+STATE=$(hyprctl -j getoption decoration:blur:passes | jq ".int")
+
+if [ "${STATE}" == "2" ]; then
+    hyprctl keyword decoration:blur:size 2
+    hyprctl keyword decoration:blur:passes 1
+    # → "Less blur"
+else
+    hyprctl keyword decoration:blur:size 5
+    hyprctl keyword decoration:blur:passes 2
+    # → "Normal blur"
+fi
+```
+
+### GameMode.sh
+
+**Location:** `~/.config/hypr/scripts/GameMode.sh`  
+**Keybind:** `Super + Shift + G`
+
+Toggles game mode. When enabled, it disables animations, shadows, blur, gaps, borders, and rounding — and kills the swww wallpaper daemon — to maximize frame rates. When disabled, it restores the wallpaper and all visual effects via `WallustSwww.sh` and `Refresh.sh`.
+
+```bash
+# Enabling game mode
+hyprctl --batch "\
+    keyword animations:enabled 0;\
+    keyword decoration:drop_shadow 0;\
+    keyword decoration:blur:passes 0;\
+    keyword general:gaps_in 0;\
+    keyword general:gaps_out 0;\
+    keyword general:border_size 1;\
+    keyword decoration:rounding 0"
+swww kill
+
+# Disabling game mode
+swww-daemon --format xrgb && swww img "$HOME/.config/rofi/.current_wallpaper"
+~/.config/hypr/scripts/WallustSwww.sh
+~/.config/hypr/scripts/Refresh.sh
+```
+
+### DarkLight.sh
+
+**Location:** `~/.config/hypr/scripts/DarkLight.sh`  
+**Keybind:** none (call manually or bind in `UserKeybinds.conf`)
+
+Switches the entire desktop between dark and light modes. The current mode is stored in `~/.cache/.theme_mode`. On each toggle, the script updates:
+
+- `wallust` palette (`dark16` ↔ `light16`)
+- Waybar CSS style (finds a matching `[Dark]*.css` or `[Light]*.css` file)
+- swaync notification panel colors
+- ags widget colors
+- Kitty terminal foreground/background
+- GTK theme and icon theme (searches `~/.themes` and `~/.icons` for `*Dark*` / `*Light*` directories)
+- Qt5ct and Qt6ct color schemes (Catppuccin-Mocha ↔ Catppuccin-Latte)
+- Kvantum theme
+- Dynamic wallpaper from `~/Pictures/wallpapers/Dynamic-Wallpapers/Dark/` or `.../Light/`
+
+After all changes, `WallustSwww.sh` and `Refresh.sh` are called to propagate colors.
+
+### Brightness.sh
+
+**Location:** `~/.config/hypr/scripts/Brightness.sh`
+
+Controls display backlight using `brightnessctl`, adjusting in 10% steps. Sends an OSD notification with the new brightness level.
+
+```bash
+./Brightness.sh --inc   # increase by 10%
+./Brightness.sh --dec   # decrease by 10%
+./Brightness.sh --get   # print current brightness percentage
+```
+
+### BrightnessKbd.sh
+
+**Location:** `~/.config/hypr/scripts/BrightnessKbd.sh`
+
+Controls keyboard backlight using `brightnessctl -d '*::kbd_backlight'`, adjusting in 30% steps.
+
+```bash
+./BrightnessKbd.sh --inc   # increase by 30%
+./BrightnessKbd.sh --dec   # decrease by 30%
+./BrightnessKbd.sh --get   # print current keyboard brightness
+```
+
+---
+
+## Screenshots
+
+### ScreenShot.sh
+
+**Location:** `~/.config/hypr/scripts/ScreenShot.sh`
+
+Screenshot tool that wraps `grim` for full captures, `slurp` for region selection, and `swappy` for annotation. All screenshots are saved to `$(xdg-user-dir)/Pictures/Screenshots/` with a timestamp filename and also copied to the clipboard via `wl-copy`. A notification confirms success or failure.
+
+**Modes:**
+
+| Flag | Description | Keybind |
+|---|---|---|
+| `--now` | Capture entire screen immediately | `Super + Print` |
+| `--area` | Select a region with `slurp` | `Super + Shift + Print` |
+| `--in5` | 5-second countdown, then full screen | `Super + Ctrl + Print` |
+| `--in10` | 10-second countdown, then full screen | `Super + Ctrl + Shift + Print` |
+| `--active` | Capture only the active window | `Alt + Print` |
+| `--swappy` | Region select, then open in `swappy` for annotation | `Super + Shift + S` |
+| `--win` | Capture active window by its position and size | — |
+
+```bash
+# Example: take a screenshot of a selected region
+~/.config/hypr/scripts/ScreenShot.sh --area
+
+# Example: annotate with swappy
+~/.config/hypr/scripts/ScreenShot.sh --swappy
+```
+
+---
+
+## Waybar
+
+### WaybarStyles.sh
+
+**Location:** `~/.config/hypr/scripts/WaybarStyles.sh`  
+**Keybind:** `Super + Ctrl + B`
+
+Opens a rofi menu listing all `.css` files in `~/.config/waybar/style/`. Selecting one symlinks it to `~/.config/waybar/style.css` and calls `Refresh.sh` to apply it.
+
+```bash
+# How the style is applied
+ln -sf "$waybar_styles/$choice.css" "$HOME/.config/waybar/style.css"
+~/.config/hypr/scripts/Refresh.sh
+```
+
+### WaybarLayout.sh
+
+**Location:** `~/.config/hypr/scripts/WaybarLayout.sh`  
+**Keybind:** `Super + Alt + B`
+
+Opens a rofi menu listing all files in `~/.config/waybar/configs/`. Selecting one symlinks it to `~/.config/waybar/config` and calls `Refresh.sh`. Selecting the special `no panel` option kills waybar entirely.
+
+```bash
+# Apply a layout
+ln -sf "$waybar_layouts/$choice" "$HOME/.config/waybar/config"
+~/.config/hypr/scripts/Refresh.sh
+
+# Hide waybar
+pgrep -x "waybar" && pkill waybar
+```
+
+### Refresh.sh
+
+**Location:** `~/.config/hypr/scripts/Refresh.sh`  
+**Keybind:** `Super + Alt + R`
+
+Kills and restarts waybar, swaync, ags, and rofi. Called automatically by every wallpaper script and theming change to reload wallust-generated colors across all running applications. Also re-launches `RainbowBorders.sh` if it exists.
+
+```bash
+# Kill existing processes
+_ps=(waybar rofi swaync ags)
+for _prs in "${_ps[@]}"; do
+    pidof "${_prs}" && pkill "${_prs}"
+done
+
+# Restart
+waybar &
+swaync &
+ags &
+```
+
+<Warning>
+  Running `Refresh.sh` briefly interrupts waybar and notifications while they restart. The keyhints popup in `KeyHints.sh` notes: "CHECK NOTIFICATION FIRST!!!" before using this keybind.
+</Warning>
+
+---
+
+## System utilities
+
+### Volume.sh
+
+**Location:** `~/.config/hypr/scripts/Volume.sh`
+
+Pamixer-based volume and microphone controller. Sends OSD notifications for every change. Volume increments and decrements are 5 steps; boost is allowed up to 150%.
+
+```bash
+./Volume.sh --inc          # increase volume 5%
+./Volume.sh --dec          # decrease volume 5%
+./Volume.sh --toggle       # toggle speaker mute
+./Volume.sh --toggle-mic   # toggle microphone mute
+./Volume.sh --get          # print current volume
+./Volume.sh --mic-inc      # increase mic volume 5%
+./Volume.sh --mic-dec      # decrease mic volume 5%
+```
+
+**Keybinds** (bound to hardware media keys in `Keybinds.conf`):
+
+```conf
+bindel = , xf86audioraisevolume, exec, $scriptsDir/Volume.sh --inc
+bindel = , xf86audiolowervolume, exec, $scriptsDir/Volume.sh --dec
+bindl  = , xf86AudioMicMute,     exec, $scriptsDir/Volume.sh --toggle-mic
+bindl  = , xf86audiomute,        exec, $scriptsDir/Volume.sh --toggle
+```
+
+### MediaCtrl.sh
+
+**Location:** `~/.config/hypr/scripts/MediaCtrl.sh`
+
+Playerctl wrapper for media playback control. Sends a notification with the current track title and artist after play/pause and skip operations.
+
+```bash
+./MediaCtrl.sh --pause   # toggle play/pause
+./MediaCtrl.sh --nxt     # next track
+./MediaCtrl.sh --prv     # previous track
+./MediaCtrl.sh --stop    # stop playback
+```
+
+**Keybinds** (hardware media keys):
+
+```conf
+bindl = , xf86AudioPlayPause, exec, $scriptsDir/MediaCtrl.sh --pause
+bindl = , xf86AudioNext,      exec, $scriptsDir/MediaCtrl.sh --nxt
+bindl = , xf86AudioPrev,      exec, $scriptsDir/MediaCtrl.sh --prv
+bindl = , xf86audiostop,      exec, $scriptsDir/MediaCtrl.sh --stop
+```
+
+### LockScreen.sh
+
+**Location:** `~/.config/hypr/scripts/LockScreen.sh`  
+**Keybind:** `Ctrl + Alt + L`
+
+Locks the session with `hyprlock`. Guards against double-invocation — if hyprlock is already running, calling the script again is a no-op.
+
+```bash
+pidof hyprlock || hyprlock -q
+```
+
+### Wlogout.sh
+
+**Location:** `~/.config/hypr/scripts/Wlogout.sh`  
+**Keybind:** `Ctrl + Alt + P`
+
+Opens the `wlogout` power menu with layout parameters scaled to the focused monitor's resolution and DPI. Supports 4K, 2.5K, 2K, 1080p, and 720p resolutions. If wlogout is already open, calling the script closes it (toggle behavior).
+
+### ClipManager.sh
+
+**Location:** `~/.config/hypr/scripts/ClipManager.sh`  
+**Keybind:** `Super + Alt + V`
+
+Opens a rofi clipboard history picker backed by `cliphist`. Selecting an entry decodes it with `cliphist decode` and puts it on the clipboard with `wl-copy`.
+
+**In-picker actions:**
+
+| Shortcut | Action |
+|---|---|
+| `Enter` | Copy selected entry to clipboard |
+| `Ctrl + Delete` | Delete the selected entry from history |
+| `Alt + Delete` | Wipe the entire clipboard history |
+
+```bash
+# The picker loop
+rofi -i -dmenu \
+    -kb-custom-1 "Control-Delete" \
+    -kb-custom-2 "Alt-Delete" \
+    -config ~/.config/rofi/config-clipboard.rasi < <(cliphist list)
+```
+
+<Note>
+  `cliphist` must be running to populate the list. It is started at login in `Startup_Apps.conf` with `wl-paste --watch cliphist store` for both text and images.
+</Note>
+
+### KeyHints.sh
+
+**Location:** `~/.config/hypr/scripts/KeyHints.sh`  
+**Keybind:** `Super + H`
+
+Opens a `yad` table window showing all major keybindings. The window is sized dynamically to 70% of the focused monitor's resolution, capped at 1200×1000 pixels.
+
+### AirplaneMode.sh
+
+**Location:** `~/.config/hypr/scripts/AirplaneMode.sh`  
+**Keybind:** `xf86Rfkill` (hardware airplane mode key)
+
+Toggles Wi-Fi using `rfkill`. If Wi-Fi is currently soft-blocked, it unblocks it (airplane mode off). Otherwise it blocks it (airplane mode on).
+
+```bash
+wifi_blocked=$(rfkill list wifi | grep -o "Soft blocked: yes")
+
+if [ -n "$wifi_blocked" ]; then
+    rfkill unblock wifi   # airplane mode OFF
+else
+    rfkill block wifi     # airplane mode ON
+fi
+```
+
+---
+
+## User scripts
+
+### QuickEdit.sh
+
+**Location:** `~/.config/hypr/UserScripts/QuickEdit.sh`  
+**Keybind:** `Super + E`
+
+Opens a rofi menu listing the most commonly edited Hyprland config files. Selecting one opens it in `nvim` inside a new Kitty terminal window.
+
+**Available files:**
+
+| Option | File |
+|---|---|
+| Edit Env-variables | `UserConfigs/ENVariables.conf` |
+| Edit Window-Rules | `UserConfigs/WindowRules.conf` |
+| Edit Startup_Apps | `UserConfigs/Startup_Apps.conf` |
+| Edit User-Keybinds | `UserConfigs/UserKeybinds.conf` |
+| Edit Monitors | `UserConfigs/Monitors.conf` |
+| Edit Laptop-Keybinds | `UserConfigs/Laptops.conf` |
+| Edit User-Settings | `UserConfigs/UserSettings.conf` |
+| Edit Workspace-Rules | `UserConfigs/WorkspaceRules.conf` |
+| Edit Default-Settings | `configs/Settings.conf` |
+| Edit Default-Keybinds | `configs/Keybinds.conf` |
+
+### mpd.sh
+
+**Location:** `~/.config/hypr/UserScripts/mpd.sh`  
+**Keybind:** `Super + Shift + I`
+
+Rofi applet for controlling MPD via `mpc`. Displays the current artist and track in the rofi prompt. Shows play/pause, stop, previous, next, repeat, and random controls. The repeat and random entries are highlighted (active) or marked urgent depending on their current state.
+
+### ZshChangeTheme.sh
+
+**Location:** `~/.config/hypr/UserScripts/ZshChangeTheme.sh`  
+**Keybind:** `Super + Shift + O`
+
+Scans `~/.oh-my-zsh/themes/` for all `.zsh-theme` files and presents them in a rofi picker. Selecting a theme updates the `ZSH_THEME` line in `~/.zshrc` in-place using `sed`.
+
+```bash
+# How the theme is applied
+sed -i "s/^ZSH_THEME=.*/ZSH_THEME=\"$choice\"/" ~/.zshrc
+```
+
+<Note>
+  Changes take effect in new shell sessions only. Open a new terminal or run `source ~/.zshrc` to apply the theme immediately.
+</Note>
+
+### recorder.sh
+
+**Location:** `~/.config/hypr/UserScripts/recorder.sh`
+
+Screen recorder using `wf-recorder`. Shows a 3-second countdown via notifications before starting. If `wf-recorder` is already running, calling the script again stops the recording.
+
+```bash
+# Stop recording if active
+pgrep -x "wf-recorder" && pkill -INT -x wf-recorder && exit 0
+
+# Start with 3-second countdown
+# Records to ~/screenshot/YYYY-MM-DD-HH:MM:SS.mp4
+wf-recorder --bframes max_b_frames -f $HOME/screenshot/$(date +%m-%d-%Y-%H:%M:%S).mp4
+```
+
+<Note>
+  Recordings are saved to `~/screenshot/`. This directory is not created automatically — create it before running the script: `mkdir -p ~/screenshot`.
+</Note>
+
+### battery-status.sh
+
+**Location:** `~/.config/hypr/UserScripts/battery-status.sh`
+
+Persistent background monitor that polls `/sys/class/power_supply/BAT0/` every 60 seconds. Sends notifications for:
+
+- Battery at or below 20% — critical urgency notification
+- Battery reaching 100% — normal urgency notification
+- Charger plugged in (status changes to `Charging`)
+- Charger unplugged (status changes to `Discharging`)
+
+Each notification type fires only once per state change to avoid spam.
+
+```bash
+# Add to Startup_Apps.conf to run at login
+exec-once = $UserScripts/battery-status.sh &
+```
+
+<Tip>
+  This script reads from `BAT0`. On systems with a differently named battery (e.g., `BAT1`), edit the `capacity` and `status` paths in the script before enabling it.
+</Tip>

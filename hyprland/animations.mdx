@@ -1,0 +1,176 @@
+---
+title: "Animations and visual effects in Hyprlust"
+description: "Bezier curves, animation speeds, blur, rounding, opacity, shadows, and the GameMode and ChangeBlur scripts — all values from UserSettings.conf."
+---
+
+Visual settings in Hyprlust are concentrated in `~/.config/hypr/UserConfigs/UserSettings.conf`. This includes the full animation pipeline (bezier curves, per-animation type config), blur, corner rounding, opacity, dim, and shadows. Two UserScripts let you toggle the heaviest effects instantly: `GameMode.sh` disables all animations and blur for gaming, and `ChangeBlur.sh` toggles blur independently.
+
+## Animation speed variable
+
+A single variable controls the speed of most animations:
+
+```ini UserSettings.conf
+$interval = 6.9
+$curve    = easeOut
+```
+
+`$interval` is the animation duration in Hyprland's internal unit (roughly 100 ms / value, so `6.9` ≈ 69 ms). `$curve` selects which bezier is used for window and workspace animations.
+
+## Bezier curves
+
+Hyprlust defines five named curves:
+
+```ini UserSettings.conf
+bezier = default, 0, 1, 0, 1
+bezier = wind,    0.05, 0.69, 0.1, 1
+bezier = winIn,   0.1,  1.1,  0.1, 1
+bezier = winOut,  0.3,  1,    0,   1
+bezier = linear,  1,    1,    1,   1
+bezier = easeOut, 0.16, 1,    0.3, 1
+```
+
+Each curve is defined by two cubic Bézier control points: `X0, Y0, X1, Y1`. The `winIn` curve overshoots (`Y0 = 1.1`) to produce a slight spring feel on open. `easeOut` (the active default via `$curve`) starts fast and decelerates smoothly into place.
+
+| Curve | Control points | Character |
+|---|---|---|
+| `default` | `0, 1, 0, 1` | Linear-ish, snappy |
+| `wind` | `0.05, 0.69, 0.1, 1` | Gentle ease-out, soft landing |
+| `winIn` | `0.1, 1.1, 0.1, 1` | Slight overshoot / spring on open |
+| `winOut` | `0.3, 1, 0, 1` | Fast out, smooth close |
+| `linear` | `1, 1, 1, 1` | Constant speed |
+| `easeOut` | `0.16, 1, 0.3, 1` | Fast start, gradual deceleration (active default) |
+
+## Animation configuration
+
+```ini UserSettings.conf
+animations {
+  enabled = yes
+
+  animation = windows,      1, $interval, $curve, slide
+  animation = windowsIn,    1, $interval, $curve, popin 90%
+  animation = windowsOut,   1, $interval, $curve, popin 80%
+  animation = windowsMove,  1, $interval, $curve, slide
+  animation = fade,         1, 10,        default
+  animation = workspaces,   1, 10,        $curve, slide
+  animation = layers,       1, 6.9,       $curve, slide
+}
+```
+
+| Animation type | Speed | Curve | Style |
+|---|---|---|---|
+| `windows` (generic) | `$interval` (6.9) | `easeOut` | slide |
+| `windowsIn` (open) | `$interval` (6.9) | `easeOut` | popin 90% |
+| `windowsOut` (close) | `$interval` (6.9) | `easeOut` | popin 80% |
+| `windowsMove` | `$interval` (6.9) | `easeOut` | slide |
+| `fade` | 10 | default | — |
+| `workspaces` | 10 | `easeOut` | slide |
+| `layers` (bars, popups) | 6.9 | `easeOut` | slide |
+
+To slow down or speed up animations globally, change `$interval`. Higher values are slower; lower values are faster.
+
+## Blur
+
+```ini UserSettings.conf
+blur {
+  enabled           = true
+  size              = 6
+  passes            = 3
+  noise             = 0.0200
+  vibrancy          = 0.1796
+  ignore_opacity    = true
+  new_optimizations = true
+  special           = true
+  popups            = true
+}
+```
+
+| Setting | Value | Effect |
+|---|---|---|
+| `size` | `6` | Blur kernel radius — larger means more blur |
+| `passes` | `3` | Number of blur passes — more passes = smoother but heavier |
+| `noise` | `0.0200` | Film grain overlay on blurred surfaces |
+| `vibrancy` | `0.1796` | Colour saturation boost on blurred areas |
+| `ignore_opacity` | `true` | Blurs the content behind a window regardless of its opacity |
+| `special` | `true` | Applies blur in the special (scratchpad) workspace |
+| `popups` | `true` | Applies blur to popup windows |
+
+<Note>
+  Layer-rule blur (waybar, swaync, rofi) is configured separately in `WindowRules.conf` using `layerrule = blur, <surface>`. The `blur { }` block here controls window-level blur.
+</Note>
+
+## Corner rounding
+
+```ini UserSettings.conf
+decoration {
+  rounding = 10
+}
+```
+
+All windows have 10 px rounded corners. Set `rounding = 0` to disable.
+
+## Opacity
+
+Active and fullscreen windows are fully opaque by default. Per-app opacity values are set in `WindowRules.conf` via the tag system (see [Window rules](/hyprland/window-rules)).
+
+```ini UserSettings.conf
+decoration {
+  active_opacity     = 1.0
+  fullscreen_opacity = 1.0
+}
+```
+
+## Dim inactive
+
+Inactive window dimming is disabled by default. The strength values are configured if you want to enable it:
+
+```ini UserSettings.conf
+decoration {
+  dim_inactive  = false
+  dim_strength  = 0.1   # 10% dim on inactive windows
+  dim_special   = 0.8   # 80% dim on the background when special workspace is open
+}
+```
+
+Set `dim_inactive = true` to apply a subtle darkening to all windows except the focused one.
+
+## Shadow
+
+Shadows are disabled by default:
+
+```ini UserSettings.conf
+decoration {
+  shadow {
+    enabled        = false
+    range          = 6
+    render_power   = 1
+    color          = $color12        # active window shadow (wallust color)
+    color_inactive = $color2         # inactive window shadow (wallust color)
+  }
+}
+```
+
+Set `enabled = true` to enable drop shadows. Shadow colours are drawn from the wallust palette so they match the active wallpaper theme.
+
+## Toggling effects at runtime
+
+Two UserScripts handle quick toggling without editing config files:
+
+### GameMode (`Super + Shift + G`)
+
+`~/.config/hypr/scripts/GameMode.sh` disables all Hyprland animations and blur when gaming to maximise frame rate. Running it again re-enables both. The bind is:
+
+```ini Keybinds.conf
+bind = $mainMod SHIFT, G, exec, $scriptsDir/GameMode.sh
+```
+
+### ChangeBlur (`Super + Shift + B`)
+
+`~/.config/hypr/scripts/ChangeBlur.sh` toggles blur on and off independently of GameMode. Useful when you want animations but no blur:
+
+```ini Keybinds.conf
+bind = $mainMod SHIFT, B, exec, $scriptsDir/ChangeBlur.sh
+```
+
+<Tip>
+  If you find that blur causes stuttering on a low-power GPU, set `passes = 1` and `size = 3` in `UserSettings.conf` for a lighter effect, or bind `Super + Shift + B` to turn it off permanently on login by calling `ChangeBlur.sh` from `Startup_Apps.conf`.
+</Tip>
